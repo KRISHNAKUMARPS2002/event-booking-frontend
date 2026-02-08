@@ -1,7 +1,8 @@
+// src/App.jsx
 import React, { useRef } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 
-import Dashboard from "./pages/Dashboard.jsx";   // PUBLIC LAYOUT
+import Dashboard from "./pages/Dashboard.jsx"; // PUBLIC LAYOUT
 import Home from "./pages/Home.jsx";
 import UpcomingEvents from "../src/Components/UpcomingEvents/UpcomingEvents.jsx";
 import ProfilePage from "./Components/ProfilePage/ProfilePage.jsx";
@@ -30,7 +31,8 @@ function AppWrapper() {
   const location = useLocation();
   const popularRef = useRef(null);
   const categoryRef = useRef(null);
-  // detect ANY admin page
+  const footerRef = useRef(null);
+
   const isAdminPage = location.pathname.startsWith("/admin");
 
   return (
@@ -52,31 +54,31 @@ function AppWrapper() {
         </Routes>
       ) : (
         // PUBLIC ROUTES
-        <Dashboard popularRef={popularRef} categoryRef={categoryRef}>
-  <Routes>
-    <Route
-      path="/"
-      element={
-        <Home
+        <Dashboard
           popularRef={popularRef}
           categoryRef={categoryRef}
-        />
-      }
-    />
-    <Route path="/upcoming-events" element={<UpcomingEvents />} />
-    <Route path="/profile" element={<ProfilePage />} />
-    <Route path="/payment-options" element={<PaymentOptions />} />
-    <Route path="/allevents" element={<AllEvents />} />
-    <Route path="/event-details/:id" element={<EventDetails />} />
-    <Route path="/wishlist" element={<WishList />} />
-    <Route path="/cart" element={<Cart />} />
-    <Route path="/myorder" element={<MyOrders />} />
-    <Route path="/orderdetails" element={<OrderDetails />} />
-    <Route path="/login" element={<Login/>} />
-<Route path="/verify-otp" element={<VerifyOtp />} />
-  </Routes>
-</Dashboard>
-
+          footerRef={footerRef}
+        >
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <Home popularRef={popularRef} categoryRef={categoryRef} />
+              }
+            />
+            <Route path="/upcoming-events" element={<UpcomingEvents />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/payment-options" element={<PaymentOptions />} />
+            <Route path="/allevents" element={<AllEvents />} />
+            <Route path="/event-details/:id" element={<EventDetails />} />
+            <Route path="/wishlist" element={<WishList />} />
+            <Route path="/cart" element={<Cart />} />
+            <Route path="/myorder" element={<MyOrders />} />
+            <Route path="/orderdetails" element={<OrderDetails />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/verify-otp" element={<VerifyOtp />} />
+          </Routes>
+        </Dashboard>
       )}
     </>
   );

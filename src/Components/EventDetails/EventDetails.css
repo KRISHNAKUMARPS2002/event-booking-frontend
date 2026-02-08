@@ -34,7 +34,7 @@
   padding: 20px;
   border-radius: 12px;
   background: white;
-  box-shadow: 0 0 10px rgba(0,0,0,0.05);
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.05);
 }
 
 .EventDetailsMiniImage {
@@ -98,7 +98,7 @@
   padding: 20px 25px;
   background: rgba(240, 236, 236, 0.477);
   border-radius: 14px;
-  box-shadow: 0 0 10px rgba(0,0,0,0.07);
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.07);
 }
 
 .GuestLeft {
@@ -110,7 +110,7 @@
   padding: 15px 18px;
   border-radius: 12px;
   margin-bottom: 15px;
-  box-shadow: 0 0 4px rgba(0,0,0,0.05);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.05);
 }
 
 .EventDetailsCounterRow {
@@ -220,10 +220,8 @@
   background-color: white;
   cursor: pointer;
 
-  background-image: url("data:image/svg+xml;utf8,\
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'>\
-<path d='M7 10l5 5 5-5z'/>\
-</svg>");
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'><path d='M7 10l5 5 5-5z'/></svg>");
+
   background-repeat: no-repeat;
   background-position: right 5px center;
   background-size: 18px;
@@ -236,7 +234,6 @@
   cursor: pointer;
   color: grey;
 }
-
 
 .EventDetailsHotelList {
   width: 90%;
@@ -254,7 +251,7 @@
   padding: 20px 25px 20px 40px;
   background: white;
   border-radius: 16px;
-  box-shadow: 0 0 12px rgba(0,0,0,0.08);
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.08);
   margin-left: 190px;
   min-height: 160px;
 }
@@ -263,7 +260,7 @@
 .EventDetailsHotelLeft {
   position: absolute;
   left: -190px;
-  top: 35px; 
+  top: 35px;
 }
 
 .EventDetailsHotelLeft img {
@@ -277,7 +274,7 @@
   position: absolute;
   top: 5px;
   left: 5px;
-  background: linear-gradient(95deg, #F36B7A, #54A4EE);
+  background: linear-gradient(95deg, #f36b7a, #54a4ee);
   color: white;
   padding: 4px 10px;
   font-size: 13px;
@@ -297,7 +294,7 @@
 }
 
 .eventDetailStar {
-  color: #9168F5;
+  color: #9168f5;
   font-weight: 600;
 }
 
@@ -385,7 +382,6 @@
 
 /* Tablets & below */
 @media (max-width: 768px) {
-
   /* Banner */
   .EventDetailsBanner {
     height: 220px; /* keep same look, just smaller */
@@ -422,13 +418,13 @@
 
   /* Hotel cards — KEEP DESIGN, JUST STACK */
   .EventDetailsHotelCard {
-    margin-left: 0;        /* override desktop offset */
-    padding-left: 20px;   /* maintain spacing */
+    margin-left: 0; /* override desktop offset */
+    padding-left: 20px; /* maintain spacing */
     flex-direction: column;
   }
 
   .EventDetailsHotelLeft {
-    position: relative;   /* remove negative offset only on mobile */
+    position: relative; /* remove negative offset only on mobile */
     left: 0;
     top: 0;
     margin-bottom: 12px;
@@ -449,7 +445,6 @@
 
 /* Small phones */
 @media (max-width: 480px) {
-
   .EventDetailsTitle {
     font-size: 24px;
   }
@@ -467,26 +462,26 @@
 @media (max-width: 768px) {
   .EventDetailsPrice {
     display: flex;
-    flex-direction: column;   /* stack price & per person */
-    align-items: flex-start;  /* keep same design feel */
+    flex-direction: column; /* stack price & per person */
+    align-items: flex-start; /* keep same design feel */
     gap: 4px;
   }
 
   .EventDetailsPricePr {
-    padding-left: 0;          /* remove desktop spacing */
+    padding-left: 0; /* remove desktop spacing */
   }
 
   .EventDetailsPricePerNight {
     margin-left: 0;
     width: 100%;
     text-align: left;
-    white-space: normal;      /* allow wrapping */
+    white-space: normal; /* allow wrapping */
   }
 }
 
 @media (max-width: 480px) {
   .EventDetailsPrice {
-    align-items: center;      /* center only on very small screens */
+    align-items: center; /* center only on very small screens */
     text-align: center;
   }
 }

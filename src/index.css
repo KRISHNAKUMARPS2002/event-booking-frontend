@@ -1,3 +1,6 @@
+/* src/index.css */
+@import "tailwindcss";
+
 :root {
   --primary: #ff5c97;
   --primary-soft: #ff9ad0;
@@ -30,8 +33,13 @@ body,
 }
 
 body {
-   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
-  background: #ffffff;   /* changed to white */
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Inter",
+    sans-serif;
+  background: #ffffff; /* changed to white */
   color: var(--text-main);
 }
 
@@ -99,4 +107,17 @@ button {
   .page-container {
     padding: 0 1rem;
   }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-shimmer {
+  animation: shimmer 2s infinite linear;
 }
