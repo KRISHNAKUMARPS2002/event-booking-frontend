@@ -117,10 +117,6 @@ function Header({ popularRef, categoryRef, footerRef }) {
           {/* 3. RIGHT ACTIONS */}
           <div className="hidden md:flex items-center gap-5">
             <div className="flex items-center gap-2">
-              <IconButton onClick={() => {}}>
-                <IoSearchOutline size={24} strokeWidth={2} />
-              </IconButton>
-
               <IconButton onClick={() => navigate("/cart")}>
                 <BsCart2 size={24} strokeWidth={0.5} />
               </IconButton>
@@ -185,16 +181,6 @@ function Header({ popularRef, categoryRef, footerRef }) {
             <div className="h-[1px] bg-gray-100 w-full"></div>
 
             <div className="flex items-center justify-around py-2">
-              <button
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                }}
-                className="flex flex-col items-center gap-1 text-gray-700 hover:text-[#5b6cff]"
-              >
-                <IoSearchOutline size={26} />
-                <span className="text-xs">Search</span>
-              </button>
-
               <button
                 onClick={() => {
                   setIsMobileMenuOpen(false);

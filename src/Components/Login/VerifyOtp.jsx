@@ -24,13 +24,11 @@ const VerifyOtp = () => {
 
     try {
       const payload =
-        method === "email"
-          ? { method, email, otp }
-          : { method, phone, otp };
+        method === "email" ? { method, email, otp } : { method, phone, otp };
 
       const res = await axios.post(
         `${API_BASE_URL}/api/auth/verify-otp`,
-        payload
+        payload,
       );
 
       localStorage.setItem("token", res.data.token);
@@ -48,8 +46,7 @@ const VerifyOtp = () => {
         <h2>Verify OTP</h2>
 
         <p>
-          OTP sent to{" "}
-          <strong>{method === "email" ? email : phone}</strong>
+          OTP sent to <strong>{method === "email" ? email : phone}</strong>
         </p>
 
         <input
