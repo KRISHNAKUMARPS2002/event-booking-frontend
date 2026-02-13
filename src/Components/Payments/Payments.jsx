@@ -1,158 +1,266 @@
+// src/Components/Payments/Payments.jsx
 import React, { useState, useMemo } from "react";
 import Topbar from "../../pages/Topbar/Topbar";
 import AdminSidebar from "../../pages/AdminSidebar/AdminSidebar";
-import "./Payments.css";
-import { FiFilter, FiRotateCw } from "react-icons/fi";
+import {
+  FiFilter,
+  FiRotateCw,
+  FiCreditCard,
+  FiChevronDown,
+} from "react-icons/fi";
+
+// --- MOCK DATA ---
+const originalPayments = [
+  {
+    id: "00001",
+    name: "Christine Brooks",
+    email: "example@mail.com",
+    date: "14 Feb 2019",
+    payment: "200.00",
+    status: "Completed",
+  },
+  {
+    id: "00002",
+    name: "Rosie Pearson",
+    email: "example@mail.com",
+    date: "14 Feb 2019",
+    payment: "140.00",
+    status: "Failed",
+  },
+  {
+    id: "00003",
+    name: "Darrell Caldwell",
+    email: "example@mail.com",
+    date: "14 Feb 2019",
+    payment: "500.00",
+    status: "Processing",
+  },
+  {
+    id: "00004",
+    name: "Gilbert Johnston",
+    email: "example@mail.com",
+    date: "14 Feb 2019",
+    payment: "230.00",
+    status: "Completed",
+  },
+  {
+    id: "00005",
+    name: "Alan Cain",
+    email: "example@mail.com",
+    date: "14 Feb 2019",
+    payment: "240.00",
+    status: "Completed",
+  },
+  {
+    id: "00006",
+    name: "Alfred Murray",
+    email: "example@mail.com",
+    date: "14 Feb 2019",
+    payment: "1000.00",
+    status: "Completed",
+  },
+  {
+    id: "00007",
+    name: "Gilbert Johnston",
+    email: "example@mail.com",
+    date: "14 Feb 2019",
+    payment: "230.00",
+    status: "Completed",
+  },
+  {
+    id: "00008",
+    name: "Gilbert Johnston",
+    email: "example@mail.com",
+    date: "14 Feb 2019",
+    payment: "230.00",
+    status: "Completed",
+  },
+];
+
+// --- STATUS BADGE COMPONENT ---
+const StatusBadge = ({ status }) => {
+  const styles = {
+    Completed: "bg-[#8b5cf6]", // Purple
+    Failed: "bg-[#f87171]", // Red
+    Processing: "bg-[#818cf8]", // Indigo/Blueish (Matching screenshot)
+  };
+
+  return (
+    <span
+      className={`${styles[status] || "bg-gray-400"} text-white text-xs font-medium px-4 py-1.5 rounded-[6px] inline-block min-w-[90px] text-center`}
+    >
+      {status}
+    </span>
+  );
+};
 
 const Payments = () => {
-  const originalPayments = [
-    { id: "00001", name: "Christine Brooks", email: "example@mail.com", date: "14 Feb 2019", amount: 200, status: "Completed", method: "Card" },
-    { id: "00002", name: "Rosie Pearson", email: "example@mail.com", date: "14 Feb 2019", amount: 140, status: "Failed", method: "UPI" },
-    { id: "00003", name: "Darrell Caldwell", email: "example@mail.com", date: "14 Feb 2019", amount: 500, status: "Processing", method: "Wallet" },
-    { id: "00004", name: "Gilbert Johnston", email: "example@mail.com", date: "14 Feb 2019", amount: 230, status: "Completed", method: "Card" },
-    { id: "00005", name: "Alan Cain", email: "example@mail.com", date: "14 Feb 2019", amount: 240, status: "Completed", method: "UPI" },
-    { id: "00006", name: "Alfred Murray", email: "example@mail.com", date: "14 Feb 2019", amount: 1000, status: "Completed", method: "Card" }
-  ];
-
   // FILTER STATE
   const [filters, setFilters] = useState({
     date: "",
     method: "",
     amount: "",
-    status: ""
+    status: "",
   });
 
   // APPLY FILTERS
   const filteredPayments = useMemo(() => {
     return originalPayments.filter((p) => {
       const byDate = filters.date ? p.date === filters.date : true;
-      const byMethod = filters.method ? p.method === filters.method : true;
-      const byAmount = filters.amount ? p.amount.toString() === filters.amount : true;
       const byStatus = filters.status ? p.status === filters.status : true;
-
-      return byDate && byMethod && byAmount && byStatus;
+      return byDate && byStatus;
     });
   }, [filters]);
 
   // RESET FILTERS
   const resetFilters = () => {
-    setFilters({
-      date: "",
-      method: "",
-      amount: "",
-      status: ""
-    });
+    setFilters({ date: "", method: "", amount: "", status: "" });
   };
 
   return (
-    <div className="adminEventsPage">
-
-      {/* TOPBAR */}
-      <div className="adminEventsHeader">
+    <div className="min-h-screen w-full bg-[#f6f7fb]">
+      {/* Topbar & Sidebar */}
+      <div className="fixed top-0 left-0 w-full z-20">
         <Topbar />
       </div>
-
-      {/* SIDEBAR */}
-      <div className="adminEventsSidebar">
+      <div className="hidden lg:block fixed top-[90px] left-0 w-[240px] h-[calc(100vh-90px)] z-15">
         <AdminSidebar />
       </div>
 
-      {/* MAIN CONTENT */}
-      <div className="adminEventsContainer">
-        <div className="paymentsContent">
-
-          {/* Title Row */}
-          <div className="paymentsTitleRow">
-            <h2>Payments</h2>
-            <span className="paymentsDateRange">Aug 01 - Aug 07</span>
+      {/* Main Content */}
+      <div className="pt-[110px] px-4 pb-10 lg:ml-[240px] lg:pr-10 lg:pl-12 transition-all duration-300">
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#c084fc] to-[#a855f7] flex items-center justify-center shadow-lg shadow-purple-200">
+              <FiCreditCard className="text-white text-xl" />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-800">Payments</h2>
           </div>
+          <span className="text-sm font-medium text-gray-500">
+            Aug 01 - Aug 07
+          </span>
+        </div>
 
-          {/* FILTER BAR */}
-          <div className="paymentsFilters">
-
-            <div className="filterSection">
-              <FiFilter className="filterIcon" />
-              <span>Filter By</span>
+        {/* Filter Bar */}
+        <div className="flex flex-col xl:flex-row gap-4 mb-8 items-center justify-between bg-white p-2 rounded-2xl shadow-sm border border-gray-100">
+          <div className="flex flex-col md:flex-row w-full items-center divide-y md:divide-y-0 md:divide-x divide-gray-100">
+            {/* Filter Label */}
+            <div className="flex items-center gap-3 px-6 py-3 w-full md:w-auto">
+              <FiFilter className="text-lg text-gray-500" />
+              <span className="font-medium text-gray-700 whitespace-nowrap">
+                Filter By
+              </span>
             </div>
 
-            <select
-              value={filters.date}
-              onChange={(e) => setFilters({ ...filters, date: e.target.value })}
-            >
-              <option value="">Date</option>
-              <option>14 Feb 2019</option>
-            </select>
+            {/* Date Dropdown */}
+            <div className="relative w-full md:w-auto">
+              <select
+                className="w-full md:w-[160px] appearance-none bg-transparent py-3 px-6 text-sm font-semibold text-gray-700 outline-none cursor-pointer hover:bg-gray-50 transition-colors"
+                value={filters.date}
+                onChange={(e) =>
+                  setFilters({ ...filters, date: e.target.value })
+                }
+              >
+                <option value="">Date</option>
+                <option value="14 Feb 2019">14 Feb 2019</option>
+              </select>
+              <FiChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            </div>
 
-            <select
-              value={filters.method}
-              onChange={(e) => setFilters({ ...filters, method: e.target.value })}
-            >
-              <option value="">Payment method</option>
-              <option>UPI</option>
-              <option>Card</option>
-              <option>Wallet</option>
-            </select>
+            {/* Payment Method Dropdown */}
+            <div className="relative w-full md:w-auto">
+              <select
+                className="w-full md:w-[180px] appearance-none bg-transparent py-3 px-6 text-sm font-semibold text-gray-700 outline-none cursor-pointer hover:bg-gray-50 transition-colors"
+                value={filters.method}
+                onChange={(e) =>
+                  setFilters({ ...filters, method: e.target.value })
+                }
+              >
+                <option value="">Payment Method</option>
+                <option value="Card">Card</option>
+                <option value="UPI">UPI</option>
+              </select>
+              <FiChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            </div>
 
-            <select
-              value={filters.amount}
-              onChange={(e) => setFilters({ ...filters, amount: e.target.value })}
-            >
-              <option value="">Amount</option>
-              <option value="140">140</option>
-              <option value="200">200</option>
-              <option value="230">230</option>
-              <option value="240">240</option>
-              <option value="500">500</option>
-              <option value="1000">1000</option>
-            </select>
-
-            <select
-              value={filters.status}
-              onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-            >
-              <option value="">Status</option>
-              <option>Completed</option>
-              <option>Failed</option>
-              <option>Processing</option>
-            </select>
-
-            <button className="resetBtn" onClick={resetFilters}>
-              <FiRotateCw /> Reset Filter
-            </button>
-
+            {/* Status Dropdown */}
+            <div className="relative w-full md:w-auto">
+              <select
+                className="w-full md:w-[140px] appearance-none bg-transparent py-3 px-6 text-sm font-semibold text-gray-700 outline-none cursor-pointer hover:bg-gray-50 transition-colors"
+                value={filters.status}
+                onChange={(e) =>
+                  setFilters({ ...filters, status: e.target.value })
+                }
+              >
+                <option value="">Status</option>
+                <option value="Completed">Completed</option>
+                <option value="Processing">Processing</option>
+                <option value="Failed">Failed</option>
+              </select>
+              <FiChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            </div>
           </div>
 
-          {/* TABLE */}
-          <div className="paymentsTableWrapper">
-            <table className="paymentsTable">
+          {/* Reset Button */}
+          <button
+            onClick={resetFilters}
+            className="flex items-center justify-center gap-2 px-6 py-3 text-[#ff4b4b] font-medium hover:bg-red-50 rounded-xl transition-colors w-full xl:w-auto whitespace-nowrap"
+          >
+            <FiRotateCw /> Reset Filter
+          </button>
+        </div>
+
+        {/* Payments Table */}
+        <div className="bg-white rounded-[20px] shadow-[0_2px_15px_rgba(0,0,0,0.04)] border border-gray-100 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[900px]">
               <thead>
-                <tr>
-                  <th>Id</th>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Date</th>
-                  <th>Payment</th>
-                  <th>Status</th>
+                <tr className="border-b border-gray-100">
+                  <th className="py-5 px-6 text-left text-sm font-bold text-gray-400 uppercase tracking-wider w-[100px]">
+                    Id
+                  </th>
+                  <th className="py-5 px-6 text-left text-sm font-bold text-gray-400 uppercase tracking-wider">
+                    Name
+                  </th>
+                  <th className="py-5 px-6 text-left text-sm font-bold text-gray-400 uppercase tracking-wider">
+                    Email
+                  </th>
+                  <th className="py-5 px-6 text-left text-sm font-bold text-gray-400 uppercase tracking-wider">
+                    Date
+                  </th>
+                  <th className="py-5 px-6 text-left text-sm font-bold text-gray-400 uppercase tracking-wider">
+                    Payment
+                  </th>
+                  <th className="py-5 px-6 text-left text-sm font-bold text-gray-400 uppercase tracking-wider">
+                    Status
+                  </th>
                 </tr>
               </thead>
-
-              <tbody>
+              <tbody className="divide-y divide-gray-50">
                 {filteredPayments.map((p, i) => (
-                  <tr key={i}>
-                    <td>{p.id}</td>
-                    <td>{p.name}</td>
-                    <td>{p.email}</td>
-                    <td>{p.date}</td>
-                    <td>{p.amount}</td>
-                    <td>
-                      <span className={`statusBadge ${p.status}`}>
-                        {p.status}
-                      </span>
+                  <tr key={i} className="hover:bg-gray-50/50 transition-colors">
+                    <td className="py-5 px-6 text-sm font-semibold text-gray-700">
+                      {p.id}
+                    </td>
+                    <td className="py-5 px-6 text-sm text-gray-600">
+                      {p.name}
+                    </td>
+                    <td className="py-5 px-6 text-sm text-gray-600">
+                      {p.email}
+                    </td>
+                    <td className="py-5 px-6 text-sm text-gray-600">
+                      {p.date}
+                    </td>
+                    <td className="py-5 px-6 text-sm text-gray-600">
+                      {p.payment}
+                    </td>
+                    <td className="py-5 px-6">
+                      <StatusBadge status={p.status} />
                     </td>
                   </tr>
                 ))}
               </tbody>
-
             </table>
           </div>
         </div>

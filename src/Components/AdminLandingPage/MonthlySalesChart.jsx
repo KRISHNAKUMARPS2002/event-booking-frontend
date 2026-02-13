@@ -1,5 +1,15 @@
+// src/Components/AdminLandingPage/MonthlySalesChart.jsx
 import React from "react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, Legend } from "recharts";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  ResponsiveContainer,
+  Legend,
+} from "recharts";
 import "./MonthlySalesChart.css";
 
 const data = [
@@ -7,14 +17,13 @@ const data = [
   { month: "Feb", sold: 5200, left: 4800 },
   { month: "Mar", sold: 3100, left: 2900 },
   { month: "Apr", sold: 3400, left: 6500 },
-  { month: "May", sold: 900, left: 3200 }, 
+  { month: "May", sold: 900, left: 3200 },
   { month: "Jun", sold: 4800, left: 2700 },
 ];
 
 function MonthlySalesChart() {
   return (
     <div className="chartWrapper">
-
       {/* Title + Legend Row */}
       <div className="chartHeader">
         <h3>Monthly Sales</h3>
@@ -49,7 +58,6 @@ function MonthlySalesChart() {
           </BarChart>
         </ResponsiveContainer>
       </div>
-
     </div>
   );
 }

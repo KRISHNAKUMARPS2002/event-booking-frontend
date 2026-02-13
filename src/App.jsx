@@ -19,6 +19,7 @@ import AdminSidebar from "./pages/AdminSidebar/AdminSidebar.jsx";
 import Topbar from "./pages/Topbar/Topbar.jsx";
 import AdminEvents from "./Components/AdminEvents/AdminEvents.jsx";
 import AddEvent from "./Components/AddEvent/AddEvent.jsx";
+import EditEvent from "./Components/AddEvent/EditEvent.jsx";
 import AddHotels from "./Components/AddHotels/AddHotels.jsx";
 import AddHotelsForm from "./Components/AddHotelsForm/AddHotelsForm.jsx";
 import Payments from "./Components/Payments/Payments.jsx";
@@ -45,6 +46,7 @@ function AppWrapper() {
           <Route path="/admintopbar" element={<Topbar />} />
           <Route path="/admin/events" element={<AdminEvents />} />
           <Route path="/admin/events/add" element={<AddEvent />} />
+          <Route path="/admin/events/edit/:id" element={<EditEvent />} />
           <Route path="/admin/hotels" element={<AddHotels />} />
           <Route path="/admin/hotels/add" element={<AddHotelsForm />} />
           <Route path="/admin/payments" element={<Payments />} />

@@ -1,11 +1,6 @@
+// src/Components/AdminLandingPage/TickersChart.jsx
 import React from "react";
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import "./TotalTicketsChart.css";
 
 const data = [

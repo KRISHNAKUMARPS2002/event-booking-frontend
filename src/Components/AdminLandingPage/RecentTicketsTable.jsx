@@ -1,3 +1,4 @@
+// src/Components/AdminLandingPage/RecentTickets.jsx
 import React from "react";
 import "./RecentTicketsTable.css";
 
@@ -38,7 +39,6 @@ function RecentTicketsTable() {
             <td data-label="Ticket ID">PKT-09321</td>
           </tr>
         </tbody>
-
       </table>
     </div>
   );
