@@ -1,104 +1,105 @@
 // src/Components/Cart/Cart.jsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext"; // Import Auth
 import { RiDeleteBin6Line } from "react-icons/ri";
-import { HiMinus, HiPlus } from "react-icons/hi";
 import { BiCalendar, BiMap } from "react-icons/bi";
-import ConfirmationModal from "../Shared/ConfirmationModal"; // Adjust path if needed
+import ConfirmationModal from "../Shared/ConfirmationModal";
 
-// --- Dummy Data  ---
-const DUMMY_CART = {
-  ticket: {
-    _id: "t1",
-    eventName: "Coldplay Live Concert",
-    image:
-      "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=2070&auto=format&fit=crop",
-    description: "Experience an unforgettable night of live music",
-    date: "Sep 10, 08:00 PM",
-    location: "Riyadh Arena",
-    adults: 2,
-    children: 0,
-    pricePerTicket: 49.5,
-  },
-  hotels: [
-    {
-      _id: "h1",
-      name: "Grand Riyadh Hotel",
-      image:
-        "https://images.unsplash.com/photo-1566073771259-6a8506099945?q=80&w=2070&auto=format&fit=crop",
-      description: "Deluxe King Room with Breakfast",
-      date: "Sep 10 - Sep 12",
-      price: 240.99,
-      quantity: 2,
-    },
-  ],
-};
+const API_BASE_URL = import.meta.env.VITE_API_URL;
 
 const Cart = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
-  const [cart, setCart] = useState(DUMMY_CART);
-
+  const [cartData, setCartData] = useState({ tickets: [], hotels: [] });
+  const [loading, setLoading] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
-  const ticket = cart.ticket;
-  const hotels = cart.hotels || [];
+  // --- FETCH CART ---
+  const fetchCart = async () => {
+    if (!user?.email) return;
+    try {
+      setLoading(true);
+      const res = await fetch(`${API_BASE_URL}/api/cart/${user.email}`);
+      const data = await res.json();
+      if (data.success) {
+        setCartData(data.cart || { tickets: [], hotels: [] });
+      }
+    } catch (error) {
+      console.error("Error fetching cart:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  // --- Calculations ---
+  useEffect(() => {
+    fetchCart();
+  }, [user]);
 
-  // Ticket Totals
-  const ticketQty = ticket ? ticket.adults + ticket.children : 0;
-  const ticketTotal = ticket ? ticket.pricePerTicket * ticketQty : 0;
+  // --- CALCULATIONS ---
+  // 1. Calculate Ticket Total
+  const ticketTotal = cartData.tickets.reduce(
+    (sum, t) => sum + (t.totalPrice || 0),
+    0,
+  );
 
-  // Hotel Totals
-  const hotelTotal = hotels.reduce(
+  // 2. Calculate Hotel Total
+  const hotelTotal = cartData.hotels.reduce(
     (sum, h) => sum + h.price * (h.quantity || 1),
     0,
   );
 
   const subtotal = ticketTotal + hotelTotal;
-  const discount = subtotal > 0 ? 10.0 : 0;
+  const discount = subtotal > 0 ? 0 : 0;
   const finalTotal = Math.max(0, subtotal - discount);
 
-  // --- Handlers ---
-
-  const updateTicketQty = (delta) => {
-    if (!ticket) return;
-    const newAdults = Math.max(ticket.adults + delta, 1);
-    const updatedCart = { ...cart, ticket: { ...ticket, adults: newAdults } };
-    setCart(updatedCart);
+  // --- DELETE HANDLER ---
+  const initiateDelete = (type, id) => {
+    setDeleteTarget({ type, id });
   };
 
-  // Update Hotel Quantity
-  const updateHotelQty = (index, delta) => {
-    const updatedHotels = [...hotels];
-    const currentQty = updatedHotels[index].quantity || 1;
-    const newQty = Math.max(1, currentQty + delta);
+  const executeDelete = async () => {
+    if (!deleteTarget || !user?.email) return;
 
-    updatedHotels[index] = { ...updatedHotels[index], quantity: newQty };
-    setCart({ ...cart, hotels: updatedHotels });
-  };
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/cart/remove`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userEmail: user.email,
+          type: deleteTarget.type,
+          itemId: deleteTarget.id,
+        }),
+      });
 
-  // --- Delete Logic with Modal ---
-  const initiateDelete = (type, index = null) => {
-    setDeleteTarget({ type, index });
-  };
-
-  const executeDelete = () => {
-    if (!deleteTarget) return;
-
-    if (deleteTarget.type === "ticket") {
-      setCart({ ...cart, ticket: null });
-    } else if (deleteTarget.type === "hotel") {
-      const updatedHotels = hotels.filter((_, i) => i !== deleteTarget.index);
-      setCart({ ...cart, hotels: updatedHotels });
+      const data = await res.json();
+      if (data.success) {
+        setCartData(data.cart);
+      }
+    } catch (error) {
+      console.error("Error removing item:", error);
+      alert("Failed to remove item");
+    } finally {
+      setDeleteTarget(null);
     }
-    setDeleteTarget(null);
   };
 
-  const proceedToPay = () => {
-    alert("This is a UI Demo. Payment integration coming next.");
-  };
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p>Please log in to view your cart.</p>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="h-screen flex items-center justify-center bg-gray-50">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#4aa5f4]"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white min-h-screen py-10 font-sans text-gray-900">
@@ -106,175 +107,123 @@ const Cart = () => {
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 lg:gap-12 items-start">
           {/* --- LEFT COLUMN --- */}
           <div className="lg:col-span-3 space-y-8">
-            {/* Header */}
             <div>
               <h1 className="text-3xl font-bold text-black mb-2">Your Cart</h1>
               <p className="text-gray-500 text-lg">
-                Review your selected events and hotels before checkout
+                Review your selected events and hotels
               </p>
             </div>
 
-            {/* Empty State Check */}
-            {!ticket && hotels.length === 0 && (
+            {/* Empty State */}
+            {cartData.tickets.length === 0 && cartData.hotels.length === 0 && (
               <div className="p-10 text-center bg-gray-50 rounded-2xl border border-dashed border-gray-200">
                 <p className="text-gray-500">Your cart is empty.</p>
                 <button
-                  onClick={() => setCart(DUMMY_CART)}
-                  className="mt-4 text-blue-500 underline text-sm"
+                  onClick={() => navigate("/")}
+                  className="mt-4 text-[#4aa5f4] font-bold hover:underline"
                 >
-                  Reset Demo Data
+                  Browse Events
                 </button>
               </div>
             )}
 
-            {/* Tickets Section */}
-            {ticket && (
+            {/* TICKETS LIST */}
+            {cartData.tickets.length > 0 && (
               <div>
                 <h2 className="text-lg font-bold mb-4 text-gray-800">
                   Tickets
                 </h2>
-                <div className="bg-gray-100 rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row gap-4 relative group">
-                  <div className="w-full sm:w-40 h-32 sm:h-32 flex-shrink-0 rounded-lg overflow-hidden shadow-sm">
-                    <img
-                      src={ticket.image}
-                      alt={ticket.eventName}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-
-                  <div className="flex-1 flex flex-col justify-between">
-                    <div>
-                      <div className="flex justify-between items-start">
+                <div className="space-y-4">
+                  {cartData.tickets.map((ticket) => (
+                    <div
+                      key={ticket._id}
+                      className="bg-gray-100 rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row gap-4 relative"
+                    >
+                      <div className="w-full sm:w-40 h-32 flex-shrink-0 rounded-lg overflow-hidden shadow-sm">
+                        <img
+                          src={ticket.image}
+                          alt={ticket.eventName}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="flex-1 flex flex-col justify-between">
                         <div>
-                          <h3 className="text-base font-bold text-gray-900">
-                            {ticket.eventName}
-                          </h3>
-                          <p className="text-gray-500 text-xs mt-1 line-clamp-1">
-                            {ticket.description}
-                          </p>
+                          <div className="flex justify-between items-start">
+                            <h3 className="text-base font-bold text-gray-900">
+                              {ticket.eventName}
+                            </h3>
+                            <span className="text-lg font-bold text-gray-900">
+                              ₹{ticket.totalPrice}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
+                            <span className="flex items-center gap-1">
+                              <BiCalendar /> {ticket.date}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <BiMap /> {ticket.location}
+                            </span>
+                          </div>
+                          <div className="mt-2 text-xs text-gray-600 bg-white inline-block px-2 py-1 rounded border border-gray-200">
+                            {ticket.seatType} • {ticket.adults} Adults,{" "}
+                            {ticket.children} Kids
+                          </div>
                         </div>
-                        <span className="text-lg font-bold text-gray-900">
-                          ${ticketTotal.toFixed(2)}
-                        </span>
+                        <div className="flex justify-end mt-2">
+                          <button
+                            onClick={() => initiateDelete("ticket", ticket._id)}
+                            className="text-gray-400 hover:text-red-500 transition p-1.5 cursor-pointer flex items-center gap-1 text-xs"
+                          >
+                            <RiDeleteBin6Line size={16} /> Remove
+                          </button>
+                        </div>
                       </div>
-
-                      <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
-                        <div className="flex items-center gap-1">
-                          <BiCalendar className="text-base" />
-                          <span>{ticket.date}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <BiMap className="text-base" />
-                          <span>{ticket.location}</span>
-                        </div>
-                      </div>
-                      <p className="text-[10px] text-gray-400 mt-1">
-                        ${ticket.pricePerTicket} per ticket
-                      </p>
                     </div>
-
-                    <div className="flex items-center justify-between mt-3 sm:mt-0">
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => updateTicketQty(-1)}
-                          className="w-7 h-7 flex items-center justify-center bg-[#4aa5f4] text-white rounded hover:bg-blue-500 transition shadow-sm cursor-pointer"
-                        >
-                          <HiMinus size={14} />
-                        </button>
-                        <span className="font-semibold text-base w-4 text-center">
-                          {ticketQty}
-                        </span>
-                        <button
-                          onClick={() => updateTicketQty(1)}
-                          className="w-7 h-7 flex items-center justify-center bg-[#4aa5f4] text-white rounded hover:bg-blue-500 transition shadow-sm cursor-pointer"
-                        >
-                          <HiPlus size={14} />
-                        </button>
-                      </div>
-
-                      <button
-                        onClick={() => initiateDelete("ticket")}
-                        className="text-gray-400 hover:text-red-500 transition p-1.5 cursor-pointer"
-                      >
-                        <RiDeleteBin6Line size={18} />
-                      </button>
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
             )}
 
-            {/* Hotels Section */}
-            {hotels.length > 0 && (
+            {/* HOTELS LIST */}
+            {cartData.hotels.length > 0 && (
               <div>
                 <h2 className="text-lg font-bold mb-4 text-gray-800">Hotels</h2>
-                <div className="flex flex-col gap-4">
-                  {hotels.map((hotel, index) => (
+                <div className="space-y-4">
+                  {cartData.hotels.map((hotel) => (
                     <div
-                      key={hotel._id || index}
+                      key={hotel._id}
                       className="bg-gray-100 rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row gap-4"
                     >
-                      <div className="w-full sm:w-40 h-32 sm:h-32 flex-shrink-0 rounded-lg overflow-hidden shadow-sm">
+                      <div className="w-full sm:w-40 h-32 flex-shrink-0 rounded-lg overflow-hidden shadow-sm">
                         <img
                           src={hotel.image}
                           alt={hotel.name}
                           className="w-full h-full object-cover"
                         />
                       </div>
-
                       <div className="flex-1 flex flex-col justify-between">
                         <div>
                           <div className="flex justify-between items-start">
-                            <div>
-                              <h3 className="text-base font-bold text-gray-900">
-                                {hotel.name}
-                              </h3>
-                              <p className="text-gray-500 text-xs mt-1 line-clamp-1">
-                                {hotel.description}
-                              </p>
-                            </div>
+                            <h3 className="text-base font-bold text-gray-900">
+                              {hotel.name}
+                            </h3>
                             <span className="text-lg font-bold text-gray-900">
-                              $
-                              {(hotel.price * (hotel.quantity || 1)).toFixed(2)}
+                              ₹{hotel.price * hotel.quantity}
                             </span>
                           </div>
-
-                          <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
-                            <div className="flex items-center gap-1">
-                              <BiCalendar className="text-base" />
-                              <span>{hotel.date}</span>
-                            </div>
-                          </div>
-                          <p className="text-[10px] text-gray-400 mt-1">
-                            Luxury Suite • ${hotel.price} per night
+                          <p className="text-xs text-gray-500 mt-1">
+                            {hotel.roomName}
+                          </p>
+                          <p className="text-xs text-gray-500 mt-1">
+                            Qty: {hotel.quantity}
                           </p>
                         </div>
-
-                        <div className="flex items-center justify-between mt-3 sm:mt-0">
-                          {/* Hotel Counter */}
-                          <div className="flex items-center gap-2">
-                            <button
-                              onClick={() => updateHotelQty(index, -1)}
-                              className="w-7 h-7 flex items-center justify-center bg-[#4aa5f4] text-white rounded hover:bg-blue-500 transition shadow-sm cursor-pointer"
-                            >
-                              <HiMinus size={14} />
-                            </button>
-                            <span className="font-semibold text-base w-4 text-center">
-                              {hotel.quantity || 1}
-                            </span>
-                            <button
-                              onClick={() => updateHotelQty(index, 1)}
-                              className="w-7 h-7 flex items-center justify-center bg-[#4aa5f4] text-white rounded hover:bg-blue-500 transition shadow-sm cursor-pointer"
-                            >
-                              <HiPlus size={14} />
-                            </button>
-                          </div>
-
+                        <div className="flex justify-end mt-2">
                           <button
-                            onClick={() => initiateDelete("hotel", index)}
-                            className="text-gray-400 hover:text-red-500 transition p-1.5 cursor-pointer"
+                            onClick={() => initiateDelete("hotel", hotel._id)}
+                            className="text-gray-400 hover:text-red-500 transition p-1.5 cursor-pointer flex items-center gap-1 text-xs"
                           >
-                            <RiDeleteBin6Line size={18} />
+                            <RiDeleteBin6Line size={16} /> Remove
                           </button>
                         </div>
                       </div>
@@ -288,83 +237,27 @@ const Cart = () => {
           {/* --- RIGHT COLUMN: Summary --- */}
           <div className="lg:col-span-2 sticky top-4 h-fit">
             <div className="bg-gray-100 rounded-2xl p-6 sm:p-8 shadow-sm border border-gray-100/50">
-              <h2 className="text-xl font-bold mb-6">Review your cart</h2>
+              <h2 className="text-xl font-bold mb-6">Order Summary</h2>
 
-              {/* Mini Items List */}
-              <div className="space-y-4 mb-8">
-                {ticket && (
-                  <div className="flex gap-4">
-                    <img
-                      src={ticket.image}
-                      alt=""
-                      className="w-16 h-16 rounded-lg object-cover"
-                    />
-                    <div className="flex-1">
-                      <h4 className="text-sm font-bold text-gray-900 leading-tight">
-                        {ticket.eventName}
-                      </h4>
-                      <p className="text-xs text-gray-500 mt-1">{ticketQty}x</p>
-                      <p className="text-sm font-semibold mt-1">
-                        ${ticketTotal.toFixed(2)}
-                      </p>
-                    </div>
-                  </div>
-                )}
-                {hotels.map((h, i) => (
-                  <div key={i} className="flex gap-4">
-                    <img
-                      src={h.image}
-                      alt=""
-                      className="w-16 h-16 rounded-lg object-cover"
-                    />
-                    <div className="flex-1">
-                      <h4 className="text-sm font-bold text-gray-900 leading-tight">
-                        {h.name}
-                      </h4>
-                      <p className="text-xs text-gray-500 mt-1">
-                        {h.quantity || 1}x
-                      </p>
-                      <p className="text-sm font-semibold mt-1">
-                        ${(h.price * (h.quantity || 1)).toFixed(2)}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Discount Input */}
-              <div className="relative mb-6">
-                <input
-                  type="text"
-                  placeholder="Discount code"
-                  className="w-full bg-white border border-gray-200 rounded-lg pl-4 pr-16 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100"
-                />
-                <button className="absolute right-2 top-1/2 -translate-y-1/2 text-[#5b6cff] font-semibold text-sm px-2 hover:opacity-80 cursor-pointer">
-                  Apply
-                </button>
-              </div>
-
-              {/* Totals */}
               <div className="space-y-3 pt-4 border-t border-gray-200">
                 <div className="flex justify-between text-gray-500 text-sm">
                   <span>Subtotal</span>
-                  <span className="font-medium">${subtotal.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-gray-500 text-sm">
-                  <span>Discount</span>
-                  <span className="font-medium text-green-600">
-                    -${discount.toFixed(2)}
-                  </span>
+                  <span className="font-medium">₹{subtotal.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-lg font-bold text-gray-900 pt-2">
                   <span>Total</span>
-                  <span>${finalTotal.toFixed(2)}</span>
+                  <span>₹{finalTotal.toFixed(2)}</span>
                 </div>
               </div>
 
               <button
-                onClick={proceedToPay}
-                className="w-full mt-8 bg-[#4aa5f4] text-white py-4 rounded-xl font-bold text-lg hover:bg-[#3b94e3] transition shadow-lg hover:shadow-xl hover:-translate-y-0.5 cursor-pointer"
+                disabled={subtotal === 0}
+                onClick={() => alert("Payment Integration Next!")}
+                className={`w-full mt-8 py-4 rounded-xl font-bold text-lg transition shadow-lg ${
+                  subtotal === 0
+                    ? "bg-gray-300 cursor-not-allowed text-gray-500"
+                    : "bg-[#4aa5f4] text-white hover:bg-[#3b94e3] cursor-pointer"
+                }`}
               >
                 Proceed to Pay
               </button>
@@ -373,11 +266,10 @@ const Cart = () => {
         </div>
       </div>
 
-      {/* --- CONFIRMATION MODAL --- */}
       <ConfirmationModal
         isOpen={!!deleteTarget}
         title="Remove Item?"
-        message="Are you sure you want to remove this item from your cart? This action cannot be undone."
+        message="Are you sure you want to remove this item?"
         onClose={() => setDeleteTarget(null)}
         onConfirm={executeDelete}
       />

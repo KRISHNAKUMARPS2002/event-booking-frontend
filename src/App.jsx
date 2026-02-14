@@ -1,8 +1,8 @@
 // src/App.jsx
 import React, { useRef } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-
-import Dashboard from "./pages/Dashboard.jsx"; // PUBLIC LAYOUT
+import PrivateRoute from "./Components/PrivateRoute.jsx";
+import Dashboard from "./pages/Dashboard.jsx";
 import Home from "./pages/Home.jsx";
 import UpcomingEvents from "../src/Components/UpcomingEvents/UpcomingEvents.jsx";
 import ProfilePage from "./Components/ProfilePage/ProfilePage.jsx";
@@ -13,7 +13,6 @@ import EventDetails from "./Components/EventDetails/EventDetails.jsx";
 import Cart from "./Components/Cart/Cart.jsx";
 import MyOrders from "./Components/MyOrders/MyOrders.jsx";
 import OrderDetails from "./Components/OrderDetails/OrderDetails.jsx";
-
 import AdminLandingPage from "./Components/AdminLandingPage/AdminLandingPage.jsx";
 import AdminSidebar from "./pages/AdminSidebar/AdminSidebar.jsx";
 import Topbar from "./pages/Topbar/Topbar.jsx";
@@ -22,12 +21,13 @@ import AddEvent from "./Components/AddEvent/AddEvent.jsx";
 import EditEvent from "./Components/AddEvent/EditEvent.jsx";
 import AddHotels from "./Components/AddHotels/AddHotels.jsx";
 import AddHotelsForm from "./Components/AddHotelsForm/AddHotelsForm.jsx";
+import EditHotel from "./Components/AddHotels/EditHotel.jsx";
 import Payments from "./Components/Payments/Payments.jsx";
 import ManageUsers from "./Components/ManageUsers/ManageUsers.jsx";
 import TrackSales from "./Components/TrackSales/TrackSales.jsx";
-import RecentTicketsTable from "./Components/AdminLandingPage/RecentTicketsTable.jsx";
 import Login from "./Components/Login/Login.jsx";
 import VerifyOtp from "./Components/Login/VerifyOtp.jsx";
+
 function AppWrapper() {
   const location = useLocation();
   const popularRef = useRef(null);
@@ -49,19 +49,20 @@ function AppWrapper() {
           <Route path="/admin/events/edit/:id" element={<EditEvent />} />
           <Route path="/admin/hotels" element={<AddHotels />} />
           <Route path="/admin/hotels/add" element={<AddHotelsForm />} />
+          <Route path="/admin/hotels/edit/:id" element={<EditHotel />} />
           <Route path="/admin/payments" element={<Payments />} />
           <Route path="/admin/users" element={<ManageUsers />} />
           <Route path="/admin/tracksales" element={<TrackSales />} />
-          {/* <Route path="/admin/recentticket" element={<RecentTicketsTable/>} /> */}
         </Routes>
       ) : (
-        // PUBLIC ROUTES
+        // PUBLIC & USER ROUTES
         <Dashboard
           popularRef={popularRef}
           categoryRef={categoryRef}
           footerRef={footerRef}
         >
           <Routes>
+            {/* --- OPEN ROUTES --- */}
             <Route
               path="/"
               element={
@@ -69,16 +70,20 @@ function AppWrapper() {
               }
             />
             <Route path="/upcoming-events" element={<UpcomingEvents />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/payment-options" element={<PaymentOptions />} />
             <Route path="/allevents" element={<AllEvents />} />
             <Route path="/event-details/:id" element={<EventDetails />} />
-            <Route path="/wishlist" element={<WishList />} />
-            <Route path="/cart" element={<Cart />} />
-            <Route path="/myorder" element={<MyOrders />} />
-            <Route path="/orderdetails" element={<OrderDetails />} />
             <Route path="/login" element={<Login />} />
             <Route path="/verify-otp" element={<VerifyOtp />} />
+
+            {/* --- PROTECTED ROUTES --- */}
+            <Route element={<PrivateRoute />}>
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/payment-options" element={<PaymentOptions />} />
+              <Route path="/wishlist" element={<WishList />} />
+              <Route path="/cart" element={<Cart />} />
+              <Route path="/myorder" element={<MyOrders />} />
+              <Route path="/orderdetails" element={<OrderDetails />} />
+            </Route>
           </Routes>
         </Dashboard>
       )}

@@ -10,6 +10,7 @@ import {
   IoPencil,
 } from "react-icons/io5";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import EditProfileModal from "./EditProfileModal";
 
 function Header({ popularRef, categoryRef, footerRef }) {
@@ -20,6 +21,7 @@ function Header({ popularRef, categoryRef, footerRef }) {
 
   const navigate = useNavigate();
   const location = useLocation();
+  const { user, logout } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -65,6 +67,12 @@ function Header({ popularRef, categoryRef, footerRef }) {
       if (ref) scrollToSection(ref);
       else window.scrollTo({ top: 0, behavior: "smooth" });
     }
+  };
+
+  const handleLogout = () => {
+    logout();
+    setOpenProfile(false);
+    navigate("/");
   };
 
   return (
@@ -114,24 +122,36 @@ function Header({ popularRef, categoryRef, footerRef }) {
             </NavButton>
           </nav>
 
-          {/* 3. RIGHT ACTIONS */}
+          {/* 3. RIGHT ACTIONS - CONDITIONAL RENDERING BASED ON LOGIN STATUS */}
           <div className="hidden md:flex items-center gap-5">
-            <div className="flex items-center gap-2">
-              <IconButton onClick={() => navigate("/cart")}>
-                <BsCart2 size={24} strokeWidth={0.5} />
-              </IconButton>
+            {user ? (
+              /* SHOW IF LOGGED IN */
+              <div className="flex items-center gap-2">
+                <IconButton onClick={() => navigate("/cart")}>
+                  <BsCart2 size={24} strokeWidth={0.5} />
+                </IconButton>
 
-              <IconButton onClick={() => setOpenProfile(true)}>
-                <IoPersonOutline size={24} strokeWidth={2} />
-              </IconButton>
-            </div>
-
-            <button
-              className="bg-linear-to-r from-[#5b6cff] to-[#c863f6] text-white px-8 py-2 rounded-md text-[18px] font-semibold hover:opacity-90 transition shadow-md whitespace-nowrap tracking-wide cursor-pointer"
-              onClick={() => navigate("/login")}
-            >
-              Login
-            </button>
+                <IconButton onClick={() => setOpenProfile(true)}>
+                  {user.profilePicture ? (
+                    <img
+                      src={user.profilePicture}
+                      alt="profile"
+                      className="w-8 h-8 rounded-full object-cover border border-gray-200"
+                    />
+                  ) : (
+                    <IoPersonOutline size={24} strokeWidth={2} />
+                  )}
+                </IconButton>
+              </div>
+            ) : (
+              /* SHOW IF LOGGED OUT */
+              <button
+                className="bg-linear-to-r from-[#5b6cff] to-[#c863f6] text-white px-8 py-2 rounded-md text-[18px] font-semibold hover:opacity-90 transition shadow-md whitespace-nowrap tracking-wide cursor-pointer"
+                onClick={() => navigate("/login")}
+              >
+                Login
+              </button>
+            )}
           </div>
 
           {/* 4. HAMBURGER */}
@@ -180,39 +200,60 @@ function Header({ popularRef, categoryRef, footerRef }) {
 
             <div className="h-[1px] bg-gray-100 w-full"></div>
 
-            <div className="flex items-center justify-around py-2">
+            {user ? (
+              /* MOBILE MENU - LOGGED IN */
+              <>
+                <div className="flex items-center justify-around py-2">
+                  <button
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      navigate("/cart");
+                    }}
+                    className="flex flex-col items-center gap-1 text-gray-700 hover:text-[#5b6cff]"
+                  >
+                    <BsCart2 size={26} />
+                    <span className="text-xs">Cart</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      setOpenProfile(true);
+                    }}
+                    className="flex flex-col items-center gap-1 text-gray-700 hover:text-[#5b6cff]"
+                  >
+                    {user.profilePicture ? (
+                      <img
+                        src={user.profilePicture}
+                        alt="profile"
+                        className="w-6 h-6 rounded-full object-cover border border-gray-200"
+                      />
+                    ) : (
+                      <IoPersonOutline size={26} />
+                    )}
+                    <span className="text-xs">Profile</span>
+                  </button>
+                </div>
+
+                <button
+                  className="w-full py-3 border border-[#FF4D4D] text-[#FF4D4D] rounded-xl text-lg font-medium hover:bg-red-50 transition-colors cursor-pointer"
+                  onClick={handleLogout}
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              /* MOBILE MENU - LOGGED OUT */
               <button
+                className="w-full bg-linear-to-r from-[#5b6cff] to-[#c863f6] text-white py-3 rounded-md text-lg font-semibold hover:opacity-90 transition shadow-md"
                 onClick={() => {
                   setIsMobileMenuOpen(false);
-                  navigate("/cart");
+                  navigate("/login");
                 }}
-                className="flex flex-col items-center gap-1 text-gray-700 hover:text-[#5b6cff]"
               >
-                <BsCart2 size={26} />
-                <span className="text-xs">Cart</span>
+                Login
               </button>
-
-              <button
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                  setOpenProfile(true);
-                }}
-                className="flex flex-col items-center gap-1 text-gray-700 hover:text-[#5b6cff]"
-              >
-                <IoPersonOutline size={26} />
-                <span className="text-xs">Profile</span>
-              </button>
-            </div>
-
-            <button
-              className="w-full bg-linear-to-r from-[#5b6cff] to-[#c863f6] text-white py-3 rounded-md text-lg font-semibold hover:opacity-90 transition shadow-md"
-              onClick={() => {
-                setIsMobileMenuOpen(false);
-                navigate("/login");
-              }}
-            >
-              Login
-            </button>
+            )}
           </div>
         )}
       </header>
@@ -223,7 +264,7 @@ function Header({ popularRef, categoryRef, footerRef }) {
       />
 
       {/* --- PROFILE SIDEBAR OVERLAY --- */}
-      {openProfile && (
+      {openProfile && user && (
         <div
           className="fixed top-20 right-0 bottom-0 left-0 bg-black/40 z-40 transition-opacity"
           onClick={() => setOpenProfile(false)}
@@ -237,7 +278,7 @@ function Header({ popularRef, categoryRef, footerRef }) {
               {/* Profile Picture with Edit Icon */}
               <div className="relative flex-shrink-0">
                 <img
-                  src="/assets/profile.avif"
+                  src={user.profilePicture || "/assets/profile.avif"}
                   className="w-16 h-16 rounded-full object-cover border-2 border-white shadow-sm cursor-pointer"
                   alt="profile"
                   onClick={() => {
@@ -257,9 +298,12 @@ function Header({ popularRef, categoryRef, footerRef }) {
                 </div>
               </div>
 
-              {/* Name and Greeting - Center */}
+              {/* Name and Email - Center */}
               <div className="flex-1">
-                <h2 className="text-2xl font-bold text-black">Hey! Adiiii</h2>
+                <h2 className="text-2xl font-bold text-black">
+                  Hey! {user.name}
+                </h2>
+                <p className="text-sm text-gray-500">{user.email}</p>
               </div>
 
               {/* Close Button - Right */}
@@ -321,7 +365,7 @@ function Header({ popularRef, categoryRef, footerRef }) {
             <div className="mt-auto p-6 pb-10">
               <button
                 className="w-full py-3 border border-[#FF4D4D] text-[#FF4D4D] rounded-xl text-lg font-medium hover:bg-red-50 transition-colors cursor-pointer"
-                onClick={() => setOpenProfile(false)}
+                onClick={handleLogout}
               >
                 Sign out
               </button>
