@@ -18,6 +18,7 @@ import {
   FiCheckCircle,
   FiImage,
   FiAlertCircle,
+  FiHome,
 } from "react-icons/fi";
 import {
   MdOutlineEventSeat,
@@ -41,12 +42,14 @@ function EditEvent() {
     eventCategory: "",
     description: "",
     isPopular: false,
+    requiresHotel: false,
     ticketType: "online",
     seatingCategories: [],
     images: [],
     currentImagePreview: null,
-    ticketPdf: null, // This handles the NEW file
-    existingPdfUrl: null, // This stores the OLD URL
+    ticketPdf: null,
+    existingPdfUrl: null,
+    masterPdfUrl: null,
   });
 
   // --- FETCH DATA ON MOUNT ---
@@ -63,14 +66,16 @@ function EditEvent() {
             date: data.date,
             time: data.time,
             eventCategory: data.eventCategory,
-            description: data.description || "", // <--- FIX: Ensure empty string if null
+            description: data.description || "",
             isPopular: data.isPopular,
+            requiresHotel: data.requiresHotel || false,
             ticketType: data.ticketType,
             seatingCategories: data.seatingCategories,
             images: [],
             currentImagePreview: data.mediaFiles?.[0] || null,
             ticketPdf: null,
-            existingPdfUrl: data.ticketPdf || null, // Store existing PDF URL
+            existingPdfUrl: data.ticketPdf || null,
+            masterPdfUrl: data.masterPdfUrl || null,
           });
         }
       } catch (error) {
@@ -143,6 +148,7 @@ function EditEvent() {
     payload.append("eventCategory", formData.eventCategory);
     payload.append("description", formData.description);
     payload.append("isPopular", formData.isPopular);
+    payload.append("requiresHotel", formData.requiresHotel);
     payload.append("ticketType", formData.ticketType);
 
     // Only append PDF if a NEW one was selected
@@ -300,22 +306,58 @@ function EditEvent() {
                 />
               </div>
 
-              <div className="flex items-center gap-3 bg-[#f8f9fc] p-4 rounded-xl">
-                <input
-                  type="checkbox"
-                  id="isPopular"
-                  className="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500 border-gray-300"
-                  checked={formData.isPopular}
-                  onChange={(e) =>
-                    setFormData({ ...formData, isPopular: e.target.checked })
-                  }
-                />
-                <label
-                  htmlFor="isPopular"
-                  className="text-sm font-semibold text-gray-700 cursor-pointer"
-                >
-                  Mark as Popular Event
-                </label>
+              {/* EVENT OPTIONS SECTION */}
+              <div className="flex flex-col gap-3 bg-[#f8f9fc] p-4 rounded-xl">
+                {/* Popular Event */}
+                <div className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id="isPopular"
+                    className="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500 border-gray-300"
+                    checked={formData.isPopular}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        isPopular: e.target.checked,
+                      })
+                    }
+                  />
+                  <label
+                    htmlFor="isPopular"
+                    className="text-sm font-semibold text-gray-700 cursor-pointer"
+                  >
+                    Mark as Popular Event
+                  </label>
+                </div>
+
+                {/* Hotel Mandatory */}
+                <div className="flex items-start gap-3 border-t border-gray-200 pt-3">
+                  <input
+                    type="checkbox"
+                    id="requiresHotel"
+                    className="w-5 h-5 text-pink-600 rounded focus:ring-pink-500 border-gray-300 mt-0.5"
+                    checked={formData.requiresHotel}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        requiresHotel: e.target.checked,
+                      })
+                    }
+                  />
+                  <div className="flex-1">
+                    <label
+                      htmlFor="requiresHotel"
+                      className="text-sm font-semibold text-gray-700 cursor-pointer flex items-center gap-2"
+                    >
+                      <FiHome className="text-pink-500" />
+                      Requires Hotel Booking?
+                    </label>
+                    <p className="text-xs font-normal text-gray-500 mt-1">
+                      Users must have a valid hotel booking to purchase tickets
+                      for this event
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -369,20 +411,34 @@ function EditEvent() {
 
               {/* PDF WARNING & UPLOAD SECTION */}
               {formData.ticketType === "pdf" && (
-                <div className="animate-fade-in bg-indigo-50 p-4 rounded-xl border border-indigo-100">
+                <div className="animate-fade-in space-y-3">
+                  {/* Info Box for PDF Splitting */}
+                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                    <p className="text-xs text-blue-800 font-medium leading-relaxed">
+                      <span className="block font-semibold mb-1">
+                        📋 How PDF Splitting Works:
+                      </span>
+                      If you upload a PDF with <strong>10 pages</strong>, the
+                      system will automatically create{" "}
+                      <strong>10 individual tickets</strong>. When a user buys a
+                      ticket, they receive exactly one page from this file as
+                      their unique ticket.
+                    </p>
+                  </div>
+
                   {/* Warning if PDF Exists */}
                   {formData.existingPdfUrl && !formData.ticketPdf && (
-                    <div className="flex items-start gap-2 mb-4 text-xs text-indigo-700 bg-white p-3 rounded-lg border border-indigo-100 shadow-sm">
+                    <div className="flex items-start gap-2 text-xs text-indigo-700 bg-white p-3 rounded-lg border border-indigo-100 shadow-sm">
                       <FiAlertCircle className="text-base shrink-0 mt-0.5" />
                       <p>
                         <strong>Current PDF active.</strong> <br />
                         Uploading a new file will <u>permanently replace</u> the
-                        existing ticket.
+                        existing ticket and all split pages.
                       </p>
                     </div>
                   )}
 
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  <label className="block text-sm font-semibold text-gray-600">
                     {formData.existingPdfUrl
                       ? "Replace PDF Ticket"
                       : "Upload PDF Ticket"}
@@ -396,7 +452,7 @@ function EditEvent() {
                   />
 
                   {formData.ticketPdf && (
-                    <p className="text-xs text-green-600 mt-2 font-medium flex items-center gap-1">
+                    <p className="text-xs text-green-600 font-medium flex items-center gap-1">
                       <FiCheckCircle /> New File Selected:{" "}
                       {formData.ticketPdf.name}
                     </p>
@@ -411,8 +467,8 @@ function EditEvent() {
                     <FiAlertCircle className="text-base shrink-0 mt-0.5" />
                     <p>
                       <strong>Warning:</strong> Saving as "Online App Ticket"
-                      will
-                      <u> delete the existing PDF</u> from storage permanently.
+                      will <u>delete the existing PDF</u> and all split ticket
+                      pages from storage permanently.
                     </p>
                   </div>
                 </div>

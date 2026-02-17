@@ -18,6 +18,7 @@ import {
   FiDownload,
   FiInfo,
   FiCheckCircle,
+  FiHome,
 } from "react-icons/fi";
 import { FaTicketAlt } from "react-icons/fa";
 import { SlCalender, SlNotebook, SlClock, SlUserFollow } from "react-icons/sl";
@@ -63,6 +64,11 @@ const EventDetailsModal = ({ event, onClose }) => {
                 {event.isPopular && (
                   <span className="bg-yellow-400 text-black px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1">
                     <FiTrendingUp /> Popular
+                  </span>
+                )}
+                {event.requiresHotel && (
+                  <span className="bg-pink-500 text-white px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1">
+                    <FiHome /> Hotel Required
                   </span>
                 )}
               </div>
@@ -125,20 +131,68 @@ const EventDetailsModal = ({ event, onClose }) => {
                   </p>
                   <p className="text-gray-800 font-medium text-sm capitalize flex items-center gap-1">
                     {event.ticketType}
-                    {event.ticketType === "pdf" && event.ticketPdf && (
-                      <a
-                        href={event.ticketPdf}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-indigo-600 hover:text-indigo-800 ml-2 font-semibold underline"
-                      >
-                        View PDF
-                      </a>
-                    )}
+                    {event.ticketType === "pdf" &&
+                      (event.masterPdfUrl || event.ticketPdf) && (
+                        <a
+                          href={event.masterPdfUrl || event.ticketPdf}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-indigo-600 hover:text-indigo-800 ml-2 font-semibold underline"
+                        >
+                          View PDF
+                        </a>
+                      )}
                   </p>
                 </div>
               </div>
             </div>
+
+            {/* PDF Tickets Info */}
+            {event.ticketType === "pdf" && event.pdfTickets && (
+              <div className="bg-blue-50 p-4 rounded-xl border border-blue-200">
+                <h3 className="text-sm font-bold text-blue-900 mb-2">
+                  📋 PDF Tickets Status
+                </h3>
+                <div className="grid grid-cols-2 gap-4 text-xs">
+                  <div>
+                    <p className="text-blue-700 font-semibold">Total Pages</p>
+                    <p className="text-lg font-bold text-blue-900">
+                      {event.pdfTickets.length}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-blue-700 font-semibold">Available</p>
+                    <p className="text-lg font-bold text-green-600">
+                      {
+                        event.pdfTickets.filter((t) => t.status === "available")
+                          .length
+                      }
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-blue-700 font-semibold">Sold</p>
+                    <p className="text-lg font-bold text-orange-600">
+                      {
+                        event.pdfTickets.filter((t) => t.status === "sold")
+                          .length
+                      }
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-blue-700 font-semibold">Sold Rate</p>
+                    <p className="text-lg font-bold text-indigo-600">
+                      {Math.round(
+                        (event.pdfTickets.filter((t) => t.status === "sold")
+                          .length /
+                          event.pdfTickets.length) *
+                          100,
+                      )}
+                      %
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Description */}
             <div>
@@ -204,15 +258,16 @@ const EventDetailsModal = ({ event, onClose }) => {
           >
             Close
           </button>
-          {event.ticketType === "pdf" && event.ticketPdf && (
-            <a
-              href={event.ticketPdf}
-              download
-              className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-md hover:shadow-lg"
-            >
-              <FiDownload /> Download Ticket
-            </a>
-          )}
+          {event.ticketType === "pdf" &&
+            (event.masterPdfUrl || event.ticketPdf) && (
+              <a
+                href={event.masterPdfUrl || event.ticketPdf}
+                download
+                className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-md hover:shadow-lg"
+              >
+                <FiDownload /> Download Master PDF
+              </a>
+            )}
         </div>
       </div>
     </div>
@@ -454,6 +509,25 @@ const AdminEvents = () => {
                     {new Date(ev.date).toLocaleDateString()}
                   </p>
 
+                  {/* BADGES SECTION */}
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    {ev.isPopular && (
+                      <span className="bg-yellow-100 text-yellow-800 px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1">
+                        <FiTrendingUp className="text-sm" /> Popular
+                      </span>
+                    )}
+                    {ev.requiresHotel && (
+                      <span className="bg-pink-100 text-pink-800 px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1">
+                        <FiHome className="text-sm" /> Hotel Required
+                      </span>
+                    )}
+                    {ev.ticketType === "pdf" && ev.pdfTickets && (
+                      <span className="bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1">
+                        📋 {ev.pdfTickets.length} Pages
+                      </span>
+                    )}
+                  </div>
+
                   <div className="flex flex-col gap-2 mb-4">
                     <div className="flex items-center gap-2 text-sm text-[#00a37a]">
                       <FiMapPin className="text-[#555] text-base shrink-0" />
@@ -470,11 +544,9 @@ const AdminEvents = () => {
                     <div className="flex items-center gap-2 text-sm text-[#00a37a]">
                       <FiTrendingUp className="text-[#555] text-base shrink-0" />
                       <span>
-                        {ev.seatingCategories?.reduce(
-                          (total, seat) => total + seat.ticketsAvailable,
-                          0,
-                        )}{" "}
-                        Tickets Available
+                        {ev.ticketType === "pdf"
+                          ? `${ev.pdfTickets?.filter((t) => t.status === "available").length || 0} Available`
+                          : `${ev.seatingCategories?.reduce((total, seat) => total + seat.ticketsAvailable, 0) || 0} Tickets Available`}
                       </span>
                     </div>
                   </div>

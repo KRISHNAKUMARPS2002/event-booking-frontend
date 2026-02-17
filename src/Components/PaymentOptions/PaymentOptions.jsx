@@ -1,240 +1,261 @@
 // src/Components/PaymentOptions/PaymentOptions.jsx
-import React, { useState } from "react";
-import { BsCreditCard2Back, BsBank } from "react-icons/bs";
-import { MdOutlinePayments } from "react-icons/md";
-import { IoAdd, IoClose } from "react-icons/io5";
+import React, { useState, useEffect } from "react";
+import { loadStripe } from "@stripe/stripe-js";
+import {
+  Elements,
+  CardElement,
+  useStripe,
+  useElements,
+} from "@stripe/react-stripe-js";
+import { useAuth } from "../../context/AuthContext";
+import { BsCreditCard2Back } from "react-icons/bs";
+import { IoAdd, IoClose, IoTrashOutline } from "react-icons/io5";
+import { FiLoader } from "react-icons/fi";
 
-// --- PAYMENT METHODS DATA ---
-const paymentMethods = [
-  {
-    id: "card",
-    name: "Credit/Debit Card",
-    icon: <BsCreditCard2Back className="text-2xl text-purple-500" />,
-  },
-  {
-    id: "netbanking",
-    name: "Net Banking",
-    icon: <BsBank className="text-2xl text-blue-500" />,
-  },
-  {
-    id: "upi",
-    name: "UPI",
-    icon: <MdOutlinePayments className="text-2xl text-green-500" />,
-  },
-];
+const API_BASE_URL = import.meta.env.VITE_API_URL;
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
 
-// ---  MODAL WRAPPER ---
-const ModalWrapper = ({ isOpen, onClose, title, children }) => {
-  if (!isOpen) return null;
+// --- ADD CARD FORM COMPONENT ---
+const AddCardForm = ({ onSuccess, onClose }) => {
+  const stripe = useStripe();
+  const elements = useElements();
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!stripe || !elements) return;
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      // 1. Get Client Secret from Backend
+      const res = await fetch(`${API_BASE_URL}/api/payment/setup-intent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userEmail: user.email }),
+      });
+      const data = await res.json();
+
+      if (!data.success) throw new Error("Failed to initialize card setup");
+
+      // 2. Confirm Card Setup with Stripe
+      const result = await stripe.confirmCardSetup(data.clientSecret, {
+        payment_method: {
+          card: elements.getElement(CardElement),
+          billing_details: { email: user.email },
+        },
+      });
+
+      if (result.error) {
+        throw new Error(result.error.message);
+      } else {
+        // Success!
+        onSuccess();
+        onClose();
+      }
+    } catch (err) {
+      console.error(err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
-      <div
-        className="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl relative animate-scaleIn"
-        onClick={(e) => e.stopPropagation()}
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="p-4 border border-gray-200 rounded-lg">
+        <CardElement
+          options={{
+            style: {
+              base: {
+                fontSize: "16px",
+                color: "#424770",
+                "::placeholder": { color: "#aab7c4" },
+              },
+              invalid: { color: "#9e2146" },
+            },
+          }}
+        />
+      </div>
+
+      {error && <p className="text-red-500 text-sm">{error}</p>}
+
+      <button
+        disabled={!stripe || loading}
+        className="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition disabled:bg-gray-400 flex justify-center"
       >
-        {/* Header */}
-        <div className="px-6 py-5 flex justify-between items-center">
-          <h3 className="text-xl font-bold text-gray-900">{title}</h3>
+        {loading ? <FiLoader className="animate-spin text-xl" /> : "Save Card"}
+      </button>
+    </form>
+  );
+};
+
+// --- MODAL WRAPPER ---
+const ModalWrapper = ({ isOpen, onClose, title, children }) => {
+  if (!isOpen) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+      <div className="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl animate-scaleIn">
+        <div className="px-6 py-4 flex justify-between items-center border-b border-gray-100">
+          <h3 className="text-lg font-bold text-gray-900">{title}</h3>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+            className="text-gray-400 hover:text-gray-600"
           >
             <IoClose size={24} />
           </button>
         </div>
-
-        {/* Content */}
-        <div className="px-6 pb-8">{children}</div>
+        <div className="p-6">{children}</div>
       </div>
     </div>
   );
 };
 
-// --- 1. CARD FORM ---
-const AddCardForm = () => (
-  <div className="space-y-4">
-    <div>
-      <label className="block text-gray-500 text-xs mb-1">Card Name</label>
-      <input
-        type="text"
-        placeholder="Name of the Card (eg. Credit Card)"
-        className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all"
-      />
-    </div>
-
-    <div>
-      <label className="block text-gray-500 text-xs mb-1">*Card Number</label>
-      <input
-        type="text"
-        placeholder="Card Number"
-        className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all"
-      />
-    </div>
-
-    <div>
-      <label className="block text-gray-500 text-xs mb-1">
-        *Expiry Date (MMYY)
-      </label>
-      <input
-        type="text"
-        placeholder="Expiry (MMYY)"
-        className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all"
-      />
-    </div>
-
-    <div>
-      <label className="block text-gray-500 text-xs mb-1">
-        *Name on the Card
-      </label>
-      <input
-        type="text"
-        placeholder="Name on the card"
-        className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all"
-      />
-    </div>
-
-    <button className="w-full bg-[#A0A0A0] text-white font-semibold py-3.5 rounded-lg mt-4 hover:bg-gray-500 transition-colors cursor-pointer">
-      Verify & Continue
-    </button>
-  </div>
-);
-
-// --- 2. BANK SELECTION ---
-const AddBankForm = () => {
-  const banks = ["HDFC Bank", "State Bank of India", "ICICI Bank", "Axis Bank"];
-
-  return (
-    <div>
-      <input
-        type="text"
-        placeholder="Search Bank Name"
-        className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 mb-6"
-      />
-
-      <h4 className="text-gray-400 text-xs font-bold uppercase mb-4">
-        Popular Banks
-      </h4>
-
-      <div className="space-y-4 max-h-[300px] overflow-y-auto">
-        {banks.map((bank, index) => (
-          <div
-            key={index}
-            className="flex items-center gap-4 p-2 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors border-b border-gray-100 last:border-0"
-          >
-            <div className="w-10 h-10 bg-gray-200 rounded-full flex-shrink-0"></div>
-            <span className="text-sm font-semibold text-gray-800">{bank}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-};
-
-// --- 3. UPI FORM ---
-const AddUPIForm = () => (
-  <div className="flex flex-col items-center text-center">
-    {/* UPI Image */}
-    <div className="mb-6 w-32 h-16 bg-gray-100 flex items-center justify-center rounded">
-      <span className="text-2xl font-black text-gray-400 italic">UPI &gt;</span>
-    </div>
-
-    <div className="w-full text-left">
-      <label className="block text-gray-500 text-xs mb-1">Enter UPI</label>
-      <input
-        type="text"
-        placeholder="Example@okhdfcbank"
-        className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition-all"
-      />
-    </div>
-
-    <button className="w-full bg-[#A0A0A0] text-white font-semibold py-3.5 rounded-lg mt-8 hover:bg-gray-500 transition-colors cursor-pointer">
-      Continue
-    </button>
-  </div>
-);
-
+// --- MAIN COMPONENT ---
 function PaymentOptions() {
-  const [activeModal, setActiveModal] = useState(null);
+  const { user } = useAuth();
+  const [cards, setCards] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const renderModalContent = () => {
-    switch (activeModal) {
-      case "card":
-        return <AddCardForm />;
-      case "netbanking":
-        return <AddBankForm />;
-      case "upi":
-        return <AddUPIForm />;
-      default:
-        return null;
+  // Fetch Saved Cards
+  const fetchCards = async () => {
+    if (!user?.email) return;
+    try {
+      setLoading(true);
+      const res = await fetch(
+        `${API_BASE_URL}/api/payment/saved-cards/${user.email}`,
+      );
+      const data = await res.json();
+      if (data.success) {
+        setCards(data.data);
+      }
+    } catch (error) {
+      console.error("Error fetching cards:", error);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const getModalTitle = () => {
-    switch (activeModal) {
-      case "card":
-        return "Enter your Card details";
-      case "netbanking":
-        return "Add your preferred Bank";
-      case "upi":
-        return "Add your valid UPI";
-      default:
-        return "";
+  useEffect(() => {
+    fetchCards();
+  }, [user]);
+
+  // Delete Card
+  const handleDeleteCard = async (paymentMethodId) => {
+    if (!window.confirm("Are you sure you want to remove this card?")) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/payment/remove-card`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paymentMethodId }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchCards(); // Refresh list
+      }
+    } catch (error) {
+      alert("Failed to delete card");
     }
   };
 
   return (
-    <div className="bg-gray-50 min-h-screen py-12 px-4 sm:px-6 font-sans">
-      <div className="max-w-7xl mx-auto mb-10">
-        {/* Header */}
-        <div className="mb-8">
-          <h2 className="text-3xl font-bold text-gray-900">Payment Options</h2>
-          <p className="text-gray-500 mt-2">
-            Manage your payment methods securely.
-          </p>
+    <div className="bg-gray-50 min-h-screen py-10 px-4 font-sans">
+      <div className="max-w-4xl mx-auto">
+        <div className="flex justify-between items-center mb-8">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900">Saved Cards</h2>
+            <p className="text-gray-500 text-sm">Manage your payment methods</p>
+          </div>
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="flex items-center gap-2 bg-black text-white px-4 py-2 rounded-lg font-medium hover:bg-gray-800 transition"
+          >
+            <IoAdd size={20} /> Add New Card
+          </button>
         </div>
 
-        {/* Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {paymentMethods.map((method) => (
-            <div
-              key={method.id}
-              className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-all duration-300 group relative overflow-hidden"
-            >
-              <div className="absolute top-0 right-0 w-24 h-24 bg-gray-50 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-110"></div>
+        {/* Card List */}
+        {loading ? (
+          <div className="text-center py-10">
+            <FiLoader className="animate-spin text-3xl text-blue-500 mx-auto" />
+          </div>
+        ) : cards.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {cards.map((card) => (
+              <div
+                key={card.id}
+                className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm relative group overflow-hidden"
+              >
+                {/* Background Pattern */}
+                <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-blue-50 to-purple-50 rounded-bl-full opacity-50"></div>
 
-              <div className="relative z-10 flex flex-col h-full justify-between h-[160px]">
-                <div className="space-y-4">
-                  <div className="w-12 h-12 bg-gray-50 rounded-xl flex items-center justify-center group-hover:bg-white group-hover:shadow-sm transition-colors">
-                    {method.icon}
+                <div className="flex justify-between items-start relative z-10">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-xl text-gray-600">
+                      <BsCreditCard2Back />
+                    </div>
+                    <div>
+                      <p className="font-bold text-gray-800 capitalize">
+                        {card.card.brand}
+                      </p>
+                      <p className="text-gray-500 text-sm">
+                        •••• •••• •••• {card.card.last4}
+                      </p>
+                    </div>
                   </div>
-                  <h3 className="text-lg font-bold text-gray-800 group-hover:text-black transition-colors">
-                    {method.name}
-                  </h3>
-                </div>
-
-                <div className="flex justify-end">
                   <button
-                    onClick={() => setActiveModal(method.id)}
-                    className="flex items-center gap-1 text-[#5b6cff] font-semibold text-sm hover:underline hover:gap-2 transition-all cursor-pointer"
+                    onClick={() => handleDeleteCard(card.id)}
+                    className="text-gray-400 hover:text-red-500 transition p-2"
+                    title="Remove Card"
                   >
-                    <IoAdd className="text-lg" />
-                    Add New
+                    <IoTrashOutline size={20} />
                   </button>
                 </div>
+                <div className="mt-4 flex justify-between items-center text-xs text-gray-400 relative z-10">
+                  <span>
+                    Expires {card.card.exp_month}/{card.card.exp_year}
+                  </span>
+                  <span className="uppercase font-semibold text-blue-500 bg-blue-50 px-2 py-1 rounded">
+                    {card.card.funding}
+                  </span>
+                </div>
               </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-16 bg-white rounded-2xl border border-dashed border-gray-300">
+            <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-400">
+              <BsCreditCard2Back size={32} />
             </div>
-          ))}
-        </div>
+            <h3 className="text-lg font-medium text-gray-900">
+              No cards saved
+            </h3>
+            <p className="text-gray-500 text-sm mt-1">
+              Add a card for faster checkout.
+            </p>
+          </div>
+        )}
       </div>
 
-      {/* --- MODAL RENDERING --- */}
+      {/* Add Card Modal */}
       <ModalWrapper
-        isOpen={!!activeModal}
-        onClose={() => setActiveModal(null)}
-        title={getModalTitle()}
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title="Add New Card"
       >
-        {renderModalContent()}
+        <Elements stripe={stripePromise}>
+          <AddCardForm
+            onSuccess={() => {
+              fetchCards();
+              alert("Card saved successfully!");
+            }}
+            onClose={() => setIsModalOpen(false)}
+          />
+        </Elements>
       </ModalWrapper>
     </div>
   );

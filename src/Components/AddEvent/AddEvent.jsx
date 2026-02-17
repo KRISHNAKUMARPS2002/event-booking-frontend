@@ -19,6 +19,7 @@ import {
   FiFileText,
   FiCheckCircle,
   FiImage,
+  FiHome,
 } from "react-icons/fi";
 import {
   MdOutlineEventSeat,
@@ -39,6 +40,7 @@ function AddEvent() {
     eventCategory: "",
     description: "",
     isPopular: false,
+    requiresHotel: false,
     ticketType: "online",
     seatingCategories: [],
     images: [],
@@ -111,6 +113,7 @@ function AddEvent() {
     payload.append("eventCategory", formData.eventCategory);
     payload.append("description", formData.description || "");
     payload.append("isPopular", formData.isPopular);
+    payload.append("requiresHotel", formData.requiresHotel);
     payload.append("ticketType", formData.ticketType);
 
     if (formData.ticketType === "pdf" && formData.ticketPdf) {
@@ -262,22 +265,58 @@ function AddEvent() {
                 />
               </div>
 
-              <div className="flex items-center gap-3 bg-[#f8f9fc] p-4 rounded-xl">
-                <input
-                  type="checkbox"
-                  id="isPopular"
-                  className="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500 border-gray-300"
-                  checked={formData.isPopular}
-                  onChange={(e) =>
-                    setFormData({ ...formData, isPopular: e.target.checked })
-                  }
-                />
-                <label
-                  htmlFor="isPopular"
-                  className="text-sm font-semibold text-gray-700 cursor-pointer"
-                >
-                  Mark as Popular Event
-                </label>
+              {/* EVENT OPTIONS SECTION */}
+              <div className="flex flex-col gap-3 bg-[#f8f9fc] p-4 rounded-xl">
+                {/* Popular Event */}
+                <div className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id="isPopular"
+                    className="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500 border-gray-300"
+                    checked={formData.isPopular}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        isPopular: e.target.checked,
+                      })
+                    }
+                  />
+                  <label
+                    htmlFor="isPopular"
+                    className="text-sm font-semibold text-gray-700 cursor-pointer"
+                  >
+                    Mark as Popular Event
+                  </label>
+                </div>
+
+                {/* Hotel Mandatory */}
+                <div className="flex items-start gap-3 border-t border-gray-200 pt-3">
+                  <input
+                    type="checkbox"
+                    id="requiresHotel"
+                    className="w-5 h-5 text-pink-600 rounded focus:ring-pink-500 border-gray-300 mt-0.5"
+                    checked={formData.requiresHotel}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        requiresHotel: e.target.checked,
+                      })
+                    }
+                  />
+                  <div className="flex-1">
+                    <label
+                      htmlFor="requiresHotel"
+                      className="text-sm font-semibold text-gray-700 cursor-pointer flex items-center gap-2"
+                    >
+                      <FiHome className="text-pink-500" />
+                      Requires Hotel Booking?
+                    </label>
+                    <p className="text-xs font-normal text-gray-500 mt-1">
+                      Users must have a valid hotel booking to purchase tickets
+                      for this event
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -321,22 +360,39 @@ function AddEvent() {
                   <FiFileText /> PDF Attachment
                 </label>
               </div>
+
               {formData.ticketType === "pdf" && (
-                <div className="animate-fade-in">
-                  <label className="block text-sm text-gray-600 mb-2">
-                    Upload Ticket PDF
-                  </label>
-                  <input
-                    type="file"
-                    accept="application/pdf"
-                    onChange={handlePdfUpload}
-                    className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
-                  />
-                  {formData.ticketPdf && (
-                    <p className="text-xs text-green-600 mt-2">
-                      Selected: {formData.ticketPdf.name}
+                <div className="animate-fade-in space-y-3">
+                  {/* Info Box */}
+                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                    <p className="text-xs text-blue-800 font-medium leading-relaxed">
+                      <span className="block font-semibold mb-1">
+                        📋 How PDF Splitting Works:
+                      </span>
+                      If you upload a PDF with <strong>10 pages</strong>, the
+                      system will automatically create{" "}
+                      <strong>10 individual tickets</strong>. When a user buys a
+                      ticket, they receive exactly one page from this file as
+                      their unique ticket.
                     </p>
-                  )}
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-600 mb-2">
+                      Upload Master Ticket PDF
+                    </label>
+                    <input
+                      type="file"
+                      accept="application/pdf"
+                      onChange={handlePdfUpload}
+                      className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
+                    />
+                    {formData.ticketPdf && (
+                      <p className="text-xs text-green-600 mt-2 font-medium">
+                        ✓ Selected: {formData.ticketPdf.name}
+                      </p>
+                    )}
+                  </div>
                 </div>
               )}
             </div>

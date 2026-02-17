@@ -27,6 +27,7 @@ import ManageUsers from "./Components/ManageUsers/ManageUsers.jsx";
 import TrackSales from "./Components/TrackSales/TrackSales.jsx";
 import Login from "./Components/Login/Login.jsx";
 import VerifyOtp from "./Components/Login/VerifyOtp.jsx";
+import CheckoutSuccess from "./Components/CheckoutSuccess/CheckoutSuccess.jsx";
 
 function AppWrapper() {
   const location = useLocation();
@@ -83,6 +84,7 @@ function AppWrapper() {
               <Route path="/cart" element={<Cart />} />
               <Route path="/myorder" element={<MyOrders />} />
               <Route path="/orderdetails" element={<OrderDetails />} />
+              <Route path="/checkout-success" element={<CheckoutSuccess />} />
             </Route>
           </Routes>
         </Dashboard>

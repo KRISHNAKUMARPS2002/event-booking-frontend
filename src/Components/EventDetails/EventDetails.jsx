@@ -1,9 +1,15 @@
 // src/Components/EventDetails/EventDetails.jsx
+
 import React, { useEffect, useState } from "react";
+
 import { useParams, useNavigate, useLocation } from "react-router-dom";
+
 import { useAuth } from "../../context/AuthContext";
+
 import AuthModal from "../../Components/Shared/AuthModal";
+
 import CustomDropdown from "../../Components/Shared/CustomDropdown";
+
 import {
   RiDeleteBin6Line,
   RiMapPin2Line,
@@ -12,12 +18,14 @@ import {
   RiTicketLine,
   RiCalendarEventLine,
 } from "react-icons/ri";
+
 import {
   IoStar,
   IoChevronDown,
   IoChevronBack,
   IoChevronForward,
-} from "react-icons/io5"; // Added Arrows
+} from "react-icons/io5";
+
 import {
   FaDumbbell,
   FaPlane,
@@ -25,7 +33,10 @@ import {
   FaWifi,
   FaSwimmingPool,
 } from "react-icons/fa";
+
 import { HiMinus, HiPlus } from "react-icons/hi";
+
+import { FiHome, FiAlertCircle, FiCheckCircle } from "react-icons/fi";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -241,6 +252,118 @@ const RoomSelectionModal = ({ hotel, onClose, onConfirm }) => {
   );
 };
 
+// --- HOTEL REQUIREMENT WARNING MODAL ---
+const HotelRequirementModal = ({ eventName, onClose, onConfirm }) => {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+      <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 animate-slideUp space-y-5">
+        <div className="flex items-center justify-center w-12 h-12 bg-pink-100 rounded-full mx-auto">
+          <FiHome className="text-pink-600 text-2xl" />
+        </div>
+
+        <h2 className="text-xl font-bold text-gray-900 text-center">
+          Hotel Booking Required
+        </h2>
+
+        <p className="text-gray-600 text-center text-sm leading-relaxed">
+          <strong>{eventName}</strong> requires a valid hotel booking to
+          purchase tickets. Please add a hotel to your cart first.
+        </p>
+
+        <div className="bg-pink-50 border border-pink-200 rounded-lg p-4 flex gap-3">
+          <FiAlertCircle className="text-pink-600 flex-shrink-0 mt-0.5" />
+          <p className="text-xs text-pink-800">
+            You need to book accommodation at one of the nearby hotels before
+            proceeding with ticket purchase.
+          </p>
+        </div>
+
+        <div className="flex gap-3 pt-2">
+          <button
+            onClick={onClose}
+            className="flex-1 px-4 py-2.5 text-gray-700 font-semibold bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            className="flex-1 px-4 py-2.5 text-white font-semibold bg-gradient-to-r from-pink-500 to-pink-600 hover:opacity-90 rounded-lg transition-colors cursor-pointer"
+          >
+            Browse Hotels
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// --- PDF TICKET INFO MODAL ---
+const PDFTicketInfoModal = ({ eventName, totalPages, onClose, onConfirm }) => {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+      <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 animate-slideUp space-y-5">
+        <div className="flex items-center justify-center w-12 h-12 bg-blue-100 rounded-full mx-auto">
+          <FiCheckCircle className="text-blue-600 text-2xl" />
+        </div>
+
+        <h2 className="text-xl font-bold text-gray-900 text-center">
+          PDF Ticket System
+        </h2>
+
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-3">
+          <p className="text-sm text-blue-900 font-medium">
+            This event uses a unique PDF ticket system:
+          </p>
+          <ul className="space-y-2 text-xs text-blue-800">
+            <li className="flex items-start gap-2">
+              <span className="font-bold mt-0.5">•</span>
+              <span>
+                <strong>{totalPages} individual tickets</strong> are available
+                (one per page)
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="font-bold mt-0.5">•</span>
+              <span>
+                Each ticket is <strong>unique</strong> and can only be used once
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="font-bold mt-0.5">•</span>
+              <span>
+                You'll receive your ticket <strong>via email</strong> after
+                booking
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="font-bold mt-0.5">•</span>
+              <span>
+                Print or show the PDF on your phone at the{" "}
+                <strong>event gate</strong>
+              </span>
+            </li>
+          </ul>
+        </div>
+
+        <div className="flex gap-3 pt-2">
+          <button
+            onClick={onClose}
+            className="flex-1 px-4 py-2.5 text-gray-700 font-semibold bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            className="flex-1 px-4 py-2.5 text-white font-semibold bg-gradient-to-r from-blue-500 to-blue-600 hover:opacity-90 rounded-lg transition-colors cursor-pointer"
+          >
+            Proceed
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // --- MAIN PAGE COMPONENT ---
 const EventDetails = () => {
   const navigate = useNavigate();
@@ -261,6 +384,11 @@ const EventDetails = () => {
   const [selectedHotelForModal, setSelectedHotelForModal] = useState(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [cartTicketId, setCartTicketId] = useState(null);
+
+  // New Modals
+  const [showHotelRequirementModal, setShowHotelRequirementModal] =
+    useState(false);
+  const [showPDFTicketInfoModal, setShowPDFTicketInfoModal] = useState(false);
 
   // --- FETCH DATA ---
   useEffect(() => {
@@ -310,12 +438,29 @@ const EventDetails = () => {
   const totalAmount = (adultCount + childCount) * pricePerPerson;
 
   // --- HANDLERS ---
-  const handleAddToCart = async () => {
+  const handleAddToCart = async (isDirectBooking = false) => {
     if (!user) {
       setIsAuthModalOpen(true);
       return;
     }
 
+    // NEW: Check if event requires hotel booking
+    if (event.requiresHotel) {
+      setShowHotelRequirementModal(true);
+      return;
+    }
+
+    // NEW: Show PDF ticket info if applicable
+    if (event.ticketType === "pdf" && event.pdfTickets) {
+      setShowPDFTicketInfoModal(true);
+      return;
+    }
+
+    // Proceed with booking
+    proceedToAddTicketToCart(isDirectBooking);
+  };
+
+  const proceedToAddTicketToCart = async (isDirectBooking = false) => {
     const ticketData = {
       eventId: event._id,
       eventName: event.eventName,
@@ -329,6 +474,7 @@ const EventDetails = () => {
       time: event.time,
       location: event.location,
       ticketType: event.ticketType,
+      requiresHotel: event.requiresHotel || false,
     };
 
     try {
@@ -346,7 +492,14 @@ const EventDetails = () => {
 
       if (data.success) {
         setCartTicketId(event._id);
-        alert("Ticket added to cart successfully!");
+
+        if (isDirectBooking) {
+          // DIRECT BOOKING: Go straight to cart
+          navigate("/cart");
+        } else {
+          // STANDARD ADD: Show alert
+          alert("Ticket added to cart successfully!");
+        }
       } else {
         alert(data.message || "Failed to add to cart");
       }
@@ -363,8 +516,6 @@ const EventDetails = () => {
     }
 
     if (!cartTicketId && !event._id) {
-      // Optional: Relax this check if you allow hotel-only booking
-      // For now keeping it strictly attached to event flow as requested before
       setSelectedHotelForModal(null);
       return alert("Please add a ticket to cart first.");
     }
@@ -464,10 +615,15 @@ const EventDetails = () => {
           className="w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-6 md:p-8">
-          <div className="mb-3">
+          <div className="mb-3 flex flex-wrap gap-2">
             <span className="bg-[#4aa5f4] text-white px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
               {event.eventCategory || "Event"}
             </span>
+            {event.requiresHotel && (
+              <span className="bg-pink-500 text-white px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1">
+                <FiHome /> Hotel Required
+              </span>
+            )}
           </div>
           <h1 className="text-3xl md:text-3xl lg:text-4xl font-bold text-white uppercase tracking-wide drop-shadow-lg leading-tight">
             {event.eventName}
@@ -506,11 +662,19 @@ const EventDetails = () => {
               <p className="text-sm text-gray-600 leading-relaxed">
                 {event.description || "No description available."}
               </p>
-              <div className="mt-4 inline-flex items-center gap-2 bg-indigo-50 text-indigo-700 px-3 py-1 rounded-md text-xs font-semibold">
-                <RiTicketLine />
-                {event.ticketType === "pdf"
-                  ? "PDF Ticket Provided"
-                  : "Digital Entry Ticket"}
+              <div className="mt-4 flex flex-wrap gap-2">
+                <div className="inline-flex items-center gap-2 bg-indigo-50 text-indigo-700 px-3 py-1 rounded-md text-xs font-semibold">
+                  <RiTicketLine />
+                  {event.ticketType === "pdf"
+                    ? "PDF Ticket System"
+                    : "Digital Entry Ticket"}
+                </div>
+                {event.requiresHotel && (
+                  <div className="inline-flex items-center gap-2 bg-pink-50 text-pink-700 px-3 py-1 rounded-md text-xs font-semibold">
+                    <FiHome />
+                    Hotel Booking Required
+                  </div>
+                )}
               </div>
             </div>
 
@@ -541,12 +705,16 @@ const EventDetails = () => {
                   </div>
                   <div className="text-right">
                     <p className="text-xs text-gray-500 uppercase font-bold tracking-wider">
-                      Availability
+                      {event.ticketType === "pdf"
+                        ? "Pages Available"
+                        : "Availability"}
                     </p>
                     <p
                       className={`text-sm font-semibold ${selectedCategory.ticketsAvailable < 10 ? "text-red-500" : "text-green-600"}`}
                     >
-                      {selectedCategory.ticketsAvailable} Seats Left
+                      {event.ticketType === "pdf"
+                        ? `${selectedCategory.ticketsAvailable} Pages`
+                        : `${selectedCategory.ticketsAvailable} Seats Left`}
                     </p>
                   </div>
                 </div>
@@ -609,24 +777,48 @@ const EventDetails = () => {
                   ₹{totalAmount.toFixed(2)}
                 </p>
               </div>
-              {cartTicketId === event._id ? (
-                <button
-                  onClick={() => navigate("/cart")}
-                  className="bg-green-500 text-white px-8 py-3 rounded-xl font-bold hover:bg-green-600 transition w-full sm:w-auto shadow-lg"
-                >
-                  Go to Cart
-                </button>
-              ) : (
-                <button
-                  onClick={handleAddToCart}
-                  disabled={selectedCategory.ticketsAvailable === 0}
-                  className={`px-8 py-3 rounded-xl font-bold text-white transition w-full sm:w-auto shadow-lg ${selectedCategory.ticketsAvailable === 0 ? "bg-gray-400 cursor-not-allowed" : "bg-gradient-to-r from-[#4aa5f4] to-[#c863f6] hover:opacity-90"}`}
-                >
-                  {selectedCategory.ticketsAvailable === 0
-                    ? "Sold Out"
-                    : "Add to Cart"}
-                </button>
-              )}
+
+              {/* BUTTON GROUP */}
+              <div className="flex items-center gap-3 w-full sm:w-auto">
+                {cartTicketId === event._id ? (
+                  <button
+                    onClick={() => navigate("/cart")}
+                    className="bg-green-500 text-white px-8 py-3 rounded-xl font-bold hover:bg-green-600 transition w-full sm:w-auto shadow-lg"
+                  >
+                    Go to Cart
+                  </button>
+                ) : (
+                  <>
+                    {/* ADD TO CART BUTTON */}
+                    <button
+                      onClick={() => handleAddToCart(false)}
+                      disabled={selectedCategory.ticketsAvailable === 0}
+                      className={`px-6 py-3 rounded-xl font-bold transition flex-1 sm:flex-none shadow-md ${
+                        selectedCategory.ticketsAvailable === 0
+                          ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                          : "bg-white text-[#4aa5f4] border-2 border-[#4aa5f4] hover:bg-blue-50"
+                      }`}
+                    >
+                      Add to Cart
+                    </button>
+
+                    {/* DIRECT BOOK BUTTON */}
+                    <button
+                      onClick={() => handleAddToCart(true)}
+                      disabled={selectedCategory.ticketsAvailable === 0}
+                      className={`px-8 py-3 rounded-xl font-bold text-white transition flex-1 sm:flex-none shadow-lg ${
+                        selectedCategory.ticketsAvailable === 0
+                          ? "bg-gray-400 cursor-not-allowed"
+                          : "bg-gradient-to-r from-[#4aa5f4] to-[#c863f6] hover:opacity-90 active:scale-95"
+                      }`}
+                    >
+                      {selectedCategory.ticketsAvailable === 0
+                        ? "Sold Out"
+                        : "Book Now"}
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -716,6 +908,7 @@ const EventDetails = () => {
         </div>
       </div>
 
+      {/* MODALS */}
       {selectedHotelForModal && (
         <RoomSelectionModal
           hotel={selectedHotelForModal}
@@ -723,6 +916,33 @@ const EventDetails = () => {
           onConfirm={handleAddHotelFromModal}
         />
       )}
+
+      {showHotelRequirementModal && (
+        <HotelRequirementModal
+          eventName={event.eventName}
+          onClose={() => setShowHotelRequirementModal(false)}
+          onConfirm={() => {
+            setShowHotelRequirementModal(false);
+            // Scroll to hotels section
+            document
+              .querySelector('[id="hotels-section"]')
+              ?.scrollIntoView({ behavior: "smooth" });
+          }}
+        />
+      )}
+
+      {showPDFTicketInfoModal && (
+        <PDFTicketInfoModal
+          eventName={event.eventName}
+          totalPages={event.pdfTickets?.length || 0}
+          onClose={() => setShowPDFTicketInfoModal(false)}
+          onConfirm={() => {
+            setShowPDFTicketInfoModal(false);
+            proceedToAddTicketToCart();
+          }}
+        />
+      )}
+
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
