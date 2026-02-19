@@ -1,62 +1,105 @@
 // src/Components/MyOrders/MyOrders.jsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import { useAuth } from "../../context/AuthContext";
 
-// --- MOCK DATA ---
-const orders = [
-  {
-    id: 1,
-    date: "30/08/2025 11:45 am",
-    orderNo: "267836487228",
-    title: "Coldplay Live Concert",
-    price: 49,
-    qty: 2,
-    total: 98,
-    image:
-      "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=2070&auto=format&fit=crop",
-    status: "upcoming",
-  },
-  {
-    id: 2,
-    date: "20/08/2025 11:45 am",
-    orderNo: "267854627829",
-    title: "Light Festival Fusion",
-    price: 99,
-    qty: 2,
-    total: 198,
-    image:
-      "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=2070&auto=format&fit=crop",
-    status: "past",
-  },
-  {
-    id: 3,
-    date: "22/07/2025 01:05 pm",
-    orderNo: "267856487228",
-    title: "Coldplay Live Concert",
-    price: 49,
-    qty: 2,
-    total: 98,
-    image:
-      "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=2070&auto=format&fit=crop",
-    status: "cancelled",
-  },
-  {
-    id: 4,
-    date: "30/06/2025 11:45 am",
-    orderNo: "267854627829",
-    title: "Light Festival Fusion",
-    price: 99,
-    qty: 2,
-    total: 198,
-    image:
-      "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=2070&auto=format&fit=crop",
-    status: "upcoming",
-  },
-];
+const API_BASE_URL = import.meta.env.VITE_API_URL;
 
 const MyOrders = () => {
   const [activeTab, setActiveTab] = useState("all");
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+
   const navigate = useNavigate();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    const fetchOrders = async () => {
+      if (!user?.email) return;
+
+      try {
+        setLoading(true);
+
+        const [ticketsRes, hotelsRes] = await Promise.all([
+          axios.get(`${API_BASE_URL}/api/ticketBooking/user/${user.email}`),
+          axios.get(`${API_BASE_URL}/api/hotelBooking/user/${user.email}`),
+        ]);
+
+        const formattedOrders = [];
+
+        // --- FORMAT TICKET BOOKINGS ---
+        if (ticketsRes.data) {
+          for (const ticket of ticketsRes.data) {
+            const eventData = ticket.eventId || {};
+
+            let status = "upcoming";
+            if (eventData.date) {
+              const eventDate = new Date(eventData.date);
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
+              if (eventDate < today) status = "past";
+            }
+
+            formattedOrders.push({
+              id: ticket._id,
+              type: "ticket",
+              date: new Date(ticket.createdAt).toLocaleString(),
+              orderNo:
+                ticket.transactionId || ticket._id.slice(-8).toUpperCase(),
+              title: ticket.eventName || eventData.eventName || "Event Ticket",
+              price: ticket.pricePerTicket,
+              qty: ticket.adults + ticket.children,
+              total: ticket.totalAmount,
+              image:
+                eventData.mediaFiles?.[0] ||
+                "https://via.placeholder.com/400x300?text=Ticket",
+              status: status,
+              raw: ticket,
+            });
+          }
+        }
+
+        // --- FORMAT HOTEL BOOKINGS ---
+        if (hotelsRes.data) {
+          for (const hotel of hotelsRes.data) {
+            let status = "upcoming";
+            if (hotel.checkIn !== "TBD") {
+              const checkInDate = new Date(hotel.checkIn);
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
+              if (checkInDate < today) status = "past";
+            }
+
+            formattedOrders.push({
+              id: hotel._id,
+              type: "hotel",
+              date: new Date(hotel.createdAt).toLocaleString(),
+              orderNo: hotel.transactionId || hotel._id.slice(-8).toUpperCase(),
+              title: `Hotel: ${hotel.hotelName}`,
+              price: hotel.pricePerNight,
+              qty: hotel.guests || 1, // Or nights
+              total: hotel.totalAmount,
+              image:
+                "https://images.unsplash.com/photo-1566073771259-6a8506099945?q=80&w=2070&auto=format&fit=crop", // Placeholder for hotel
+              status: status,
+              raw: hotel,
+            });
+          }
+        }
+
+        formattedOrders.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        setOrders(formattedOrders);
+      } catch (error) {
+        console.error("Failed to fetch orders:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchOrders();
+  }, [user]);
 
   const filteredOrders =
     activeTab === "all"
@@ -69,6 +112,16 @@ const MyOrders = () => {
     { id: "past", label: "Past" },
     { id: "cancelled", label: "Cancelled" },
   ];
+
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-100">
+        <p className="text-xl font-medium text-gray-600">
+          Please log in to view your orders.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-100 py-0 sm:py-12 px-0 sm:px-6 font-sans">
@@ -91,7 +144,7 @@ const MyOrders = () => {
                   onClick={() => setActiveTab(tab.id)}
                   className={`transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === tab.id
-                      ? "text-black font-bold"
+                      ? "text-black font-bold border-b-2 border-black -mb-[17px] pb-4" // Added visual indicator
                       : "hover:text-gray-800"
                   }`}
                 >
@@ -104,9 +157,13 @@ const MyOrders = () => {
 
         {/* --- Orders List --- */}
         <div className="bg-gray-50/50 p-6 sm:p-8 space-y-6">
-          {filteredOrders.length === 0 ? (
+          {loading ? (
+            <div className="flex justify-center py-20">
+              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-gray-900"></div>
+            </div>
+          ) : filteredOrders.length === 0 ? (
             <div className="text-center py-20 text-gray-400">
-              No orders found in this category.
+              No {activeTab !== "all" ? activeTab : ""} orders found.
             </div>
           ) : (
             filteredOrders.map((order) => (
@@ -121,18 +178,26 @@ const MyOrders = () => {
                     <span className="hidden sm:block text-gray-300">|</span>
                     <span>
                       Order No:{" "}
-                      <span className="text-gray-700">{order.orderNo}</span>
+                      <span className="text-gray-700 font-mono">
+                        {order.orderNo}
+                      </span>
+                    </span>
+                    {/* Badge showing type */}
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider ${order.type === "ticket" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}
+                    >
+                      {order.type}
                     </span>
                   </div>
                   <div className="font-semibold text-gray-900 text-base">
-                    Total: <span className="text-gray-900">${order.total}</span>
+                    Total: <span className="text-gray-900">₹{order.total}</span>
                   </div>
                 </div>
 
                 {/* Order Body */}
                 <div className="p-6 flex flex-col sm:flex-row items-center gap-6">
                   {/* Image */}
-                  <div className="w-full sm:w-24 h-36 sm:h-24 flex-shrink-0 rounded-lg overflow-hidden bg-gray-100">
+                  <div className="w-full sm:w-32 h-40 sm:h-24 flex-shrink-0 rounded-lg overflow-hidden bg-gray-100 border border-gray-100">
                     <img
                       src={order.image}
                       alt={order.title}
@@ -141,17 +206,31 @@ const MyOrders = () => {
                   </div>
 
                   {/* Details */}
-                  <div className="flex-1 w-full text-center sm:text-left">
-                    <h3 className="text-xl font-bold text-gray-900 mb-1">
+                  <div className="flex-1 w-full text-center sm:text-left space-y-1">
+                    <h3 className="text-xl font-bold text-gray-900 line-clamp-1">
                       {order.title}
                     </h3>
-                    <p className="text-gray-600 font-medium">
-                      ${order.price} x {order.qty}
+                    <p className="text-gray-600 font-medium text-sm">
+                      ₹{order.price} x {order.qty}{" "}
+                      {order.type === "ticket" ? "Tickets" : "Nights"}
                     </p>
+                    {/* Status Badge */}
+                    <span
+                      className={`inline-block mt-2 px-3 py-1 text-xs font-semibold rounded-full ${
+                        order.status === "upcoming"
+                          ? "bg-green-100 text-green-700"
+                          : order.status === "past"
+                            ? "bg-gray-200 text-gray-700"
+                            : "bg-red-100 text-red-700"
+                      }`}
+                    >
+                      {order.status.charAt(0).toUpperCase() +
+                        order.status.slice(1)}
+                    </span>
                   </div>
 
                   {/* Action Button */}
-                  <div className="w-full sm:w-auto">
+                  <div className="w-full sm:w-auto mt-4 sm:mt-0">
                     <button
                       onClick={() =>
                         navigate("/orderdetails", { state: { order } })

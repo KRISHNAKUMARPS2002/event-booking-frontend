@@ -1,66 +1,20 @@
 // src/Components/WishList/WishList.jsx
-// src/Components/WishList/WishList.jsx
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { HiOutlineLocationMarker, HiOutlineClock } from "react-icons/hi";
 import { IoHeart } from "react-icons/io5";
 import { MdConfirmationNumber } from "react-icons/md";
+import { useAuth } from "../../context/AuthContext";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
-
-// --- MOCK DATA ---
-const MOCK_WISHLIST = [
-  {
-    _id: "w1",
-    eventId: {
-      _id: "e1",
-      eventName: "Coldplay Music of the Spheres",
-      mediaFiles: [
-        "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=2070&auto=format&fit=crop",
-      ],
-      date: "September 22, 2026",
-      location: "Wembley Stadium, London",
-      price: 150,
-      time: "08:00 PM - 11:00 PM",
-    },
-  },
-  {
-    _id: "w2",
-    eventId: {
-      _id: "e2",
-      eventName: "TechCrunch Disrupt 2026",
-      mediaFiles: [
-        "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=2070&auto=format&fit=crop",
-      ],
-      date: "October 10, 2026",
-      location: "Moscone Center, SF",
-      price: 299,
-      time: "09:00 AM - 06:00 PM",
-    },
-  },
-  {
-    _id: "w3",
-    eventId: {
-      _id: "e3",
-      eventName: "International Food & Wine Festival",
-      mediaFiles: [
-        "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?q=80&w=1974&auto=format&fit=crop",
-      ],
-      date: "November 05, 2026",
-      location: "Central Park, NY",
-      price: 75,
-      time: "11:00 AM - 04:00 PM",
-    },
-  },
-];
 
 const WishList = () => {
   const [wishlist, setWishlist] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  const user = JSON.parse(localStorage.getItem("user"));
+  const { user } = useAuth();
   const userEmail = user?.email;
 
   useEffect(() => {
@@ -71,29 +25,56 @@ const WishList = () => {
           const res = await axios.get(
             `${API_BASE_URL}/api/wishlist/${userEmail}`,
           );
-          if (res.data.data && res.data.data.length > 0) {
+          if (res.data.success) {
             setWishlist(res.data.data);
-          } else {
-            setWishlist(MOCK_WISHLIST);
           }
-        } else {
-          setWishlist(MOCK_WISHLIST);
         }
       } catch (err) {
-        console.error("Error fetching wishlist, using mock data", err);
-        setWishlist(MOCK_WISHLIST);
+        console.error("Error fetching wishlist", err);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchWishlist();
+    if (userEmail) {
+      fetchWishlist();
+    } else {
+      setLoading(false);
+    }
   }, [userEmail]);
 
-  const handleRemove = (id) => {
-    const updated = wishlist.filter((item) => item._id !== id);
-    setWishlist(updated);
+  const handleRemove = async (eventId) => {
+    try {
+      const res = await axios.post(`${API_BASE_URL}/api/wishlist/toggle`, {
+        userEmail: userEmail,
+        eventId: eventId,
+      });
+
+      if (res.data.success) {
+        setWishlist((prev) =>
+          prev.filter((item) => item.eventId?._id !== eventId),
+        );
+      }
+    } catch (err) {
+      console.error("Failed to remove from wishlist", err);
+    }
   };
+
+  if (!user) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50">
+        <p className="text-xl text-gray-600 mb-4">
+          Please log in to view your wishlist.
+        </p>
+        <button
+          onClick={() => navigate("/login")}
+          className="bg-purple-600 text-white px-6 py-2 rounded-xl font-bold"
+        >
+          Login
+        </button>
+      </div>
+    );
+  }
 
   return (
     <section className="min-h-screen bg-gray-50 py-12 font-sans">
@@ -109,20 +90,23 @@ const WishList = () => {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
             {wishlist.length === 0 ? (
-              <div className="col-span-full text-center py-20 bg-white rounded-3xl border border-dashed border-gray-200">
+              <div className="col-span-full text-center py-20 bg-white rounded-3xl border border-dashed border-gray-200 shadow-sm">
                 <p className="text-xl text-gray-400 font-medium">
                   Your wishlist is empty.
                 </p>
                 <button
-                  onClick={() => setWishlist(MOCK_WISHLIST)}
+                  onClick={() => navigate("/")}
                   className="mt-4 text-purple-600 font-semibold hover:underline"
                 >
-                  Reload Demo Data
+                  Browse Events
                 </button>
               </div>
             ) : (
               wishlist.map((item) => {
                 const event = item.eventId || {};
+
+                if (!event._id) return null;
+
                 const imageUrl =
                   event.mediaFiles && event.mediaFiles.length > 0
                     ? event.mediaFiles[0].startsWith("http")
@@ -130,10 +114,18 @@ const WishList = () => {
                       : `${API_BASE_URL}/uploads/${event.mediaFiles[0]}`
                     : "/assets/picture.jpg";
 
+                const minPrice =
+                  event.seatingCategories?.length > 0
+                    ? Math.min(
+                        ...event.seatingCategories.map((cat) => cat.price),
+                      )
+                    : 0;
+
                 return (
                   <article
                     key={item._id}
-                    className="relative group rounded-3xl overflow-hidden shadow-xl bg-white transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
+                    className="relative group rounded-3xl overflow-hidden shadow-xl bg-white transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl cursor-pointer"
+                    onClick={() => navigate(`/event-details/${event._id}`)}
                   >
                     {/* --- Image Section --- */}
                     <div className="relative h-[450px] w-full overflow-hidden">
@@ -157,9 +149,9 @@ const WishList = () => {
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            handleRemove(item._id);
+                            handleRemove(event._id);
                           }}
-                          className="bg-white/20 backdrop-blur-md p-3 rounded-full text-red-500 hover:bg-white transition-all duration-300 shadow-lg group-hover:scale-110 cursor-pointer"
+                          className="bg-white/20 backdrop-blur-md p-3 rounded-full text-red-500 hover:bg-white transition-all duration-300 shadow-lg group-hover:scale-110"
                           title="Remove from Wishlist"
                         >
                           <IoHeart size={24} />
@@ -186,7 +178,7 @@ const WishList = () => {
                             className="text-purple-300 shrink-0"
                             size={16}
                           />
-                          <span className="truncate max-w-[140px]">
+                          <span className="truncate max-w-[130px]">
                             {event.location || "Location TBA"}
                           </span>
                         </div>
@@ -209,7 +201,7 @@ const WishList = () => {
                           <span>
                             From{" "}
                             <span className="font-bold text-white text-sm">
-                              ${event.price || "TBA"}
+                              ₹{minPrice > 0 ? minPrice : "TBA"}
                             </span>
                           </span>
                         </div>
@@ -217,8 +209,11 @@ const WishList = () => {
 
                       {/* Book Now Button */}
                       <button
-                        className="bg-gradient-to-r from-[#4aa5f4] to-[#c863f6] text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-lg hover:shadow-purple-500/30 hover:brightness-110 transition-all cursor-pointer whitespace-nowrap transform active:scale-95"
-                        onClick={() => navigate(`/event-details/${event._id}`)}
+                        className="bg-gradient-to-r from-[#4aa5f4] to-[#c863f6] text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-lg hover:shadow-purple-500/30 hover:brightness-110 transition-all whitespace-nowrap transform active:scale-95"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/event-details/${event._id}`);
+                        }}
                       >
                         Book Now
                       </button>

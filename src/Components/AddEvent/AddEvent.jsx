@@ -9,7 +9,6 @@ import {
   FiArrowLeft,
   FiPlus,
   FiUploadCloud,
-  FiX,
   FiTrash2,
   FiMapPin,
   FiCalendar,
@@ -21,10 +20,7 @@ import {
   FiImage,
   FiHome,
 } from "react-icons/fi";
-import {
-  MdOutlineEventSeat,
-  MdOutlineConfirmationNumber,
-} from "react-icons/md";
+import { MdOutlineConfirmationNumber } from "react-icons/md";
 
 const EVENT_CATEGORIES = ["Music", "Festivals", "Sports", "Art"];
 
@@ -44,7 +40,6 @@ function AddEvent() {
     ticketType: "online",
     seatingCategories: [],
     images: [],
-    ticketPdf: null,
   });
 
   // --- Handlers ---
@@ -53,7 +48,7 @@ function AddEvent() {
       ...formData,
       seatingCategories: [
         ...formData.seatingCategories,
-        { name: "", price: "", tickets: "" },
+        { name: "", price: "", purchasePrice: "", tickets: "", pdfFile: null },
       ],
     });
   };
@@ -62,6 +57,15 @@ function AddEvent() {
     const updated = [...formData.seatingCategories];
     updated[index][field] = value;
     setFormData({ ...formData, seatingCategories: updated });
+  };
+
+  // Handle PDF upload per category
+  const handleCategoryPdfUpload = (index, e) => {
+    if (e.target.files && e.target.files[0]) {
+      const updated = [...formData.seatingCategories];
+      updated[index].pdfFile = e.target.files[0];
+      setFormData({ ...formData, seatingCategories: updated });
+    }
   };
 
   const removeCategory = (index) => {
@@ -79,12 +83,6 @@ function AddEvent() {
     setFormData({ ...formData, images: [] });
   };
 
-  const handlePdfUpload = (e) => {
-    if (e.target.files && e.target.files[0]) {
-      setFormData({ ...formData, ticketPdf: e.target.files[0] });
-    }
-  };
-
   const handleCategorySelect = (value) => {
     setFormData({ ...formData, eventCategory: value });
   };
@@ -93,16 +91,22 @@ function AddEvent() {
     e.preventDefault();
     setLoading(true);
 
-    if (formData.ticketType === "pdf" && !formData.ticketPdf) {
-      alert("Please upload a PDF ticket file.");
-      setLoading(false);
-      return;
-    }
-
     if (formData.seatingCategories.length === 0) {
       alert("Please add at least one seating category.");
       setLoading(false);
       return;
+    }
+
+    // Validate: every category must have a PDF if ticket type is pdf
+    if (formData.ticketType === "pdf") {
+      const missingPdf = formData.seatingCategories.some((cat) => !cat.pdfFile);
+      if (missingPdf) {
+        alert(
+          "For PDF Ticket type, every Seating Category must have a PDF uploaded.",
+        );
+        setLoading(false);
+        return;
+      }
     }
 
     const payload = new FormData();
@@ -116,15 +120,24 @@ function AddEvent() {
     payload.append("requiresHotel", formData.requiresHotel);
     payload.append("ticketType", formData.ticketType);
 
-    if (formData.ticketType === "pdf" && formData.ticketPdf) {
-      payload.append("ticketPdf", formData.ticketPdf);
+    // 1. Append categories as clean JSON
+    const cleanCategories = formData.seatingCategories.map((cat) => ({
+      name: cat.name,
+      price: cat.price,
+      tickets: cat.tickets,
+    }));
+    payload.append("seatingCategories", JSON.stringify(cleanCategories));
+
+    // 2. Append per-category PDFs with key `seatPdf_${index}`
+    if (formData.ticketType === "pdf") {
+      formData.seatingCategories.forEach((cat, index) => {
+        if (cat.pdfFile) {
+          payload.append(`seatPdf_${index}`, cat.pdfFile);
+        }
+      });
     }
 
-    payload.append(
-      "seatingCategories",
-      JSON.stringify(formData.seatingCategories),
-    );
-
+    // 3. Append banner image
     formData.images.forEach((img) => payload.append("mediaFiles", img));
 
     try {
@@ -136,7 +149,7 @@ function AddEvent() {
       }
     } catch (error) {
       console.error("Error adding event:", error);
-      alert("Failed to add event.");
+      alert(error.response?.data?.message || "Failed to add event.");
     } finally {
       setLoading(false);
     }
@@ -241,7 +254,6 @@ function AddEvent() {
                 </div>
               </div>
 
-              {/* CUSTOM DROPDOWN */}
               <div>
                 <label className={labelStyle}>Event Category</label>
                 <CustomDropdown
@@ -265,9 +277,7 @@ function AddEvent() {
                 />
               </div>
 
-              {/* EVENT OPTIONS SECTION */}
               <div className="flex flex-col gap-3 bg-[#f8f9fc] p-4 rounded-xl">
-                {/* Popular Event */}
                 <div className="flex items-center gap-3">
                   <input
                     type="checkbox"
@@ -275,10 +285,7 @@ function AddEvent() {
                     className="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500 border-gray-300"
                     checked={formData.isPopular}
                     onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        isPopular: e.target.checked,
-                      })
+                      setFormData({ ...formData, isPopular: e.target.checked })
                     }
                   />
                   <label
@@ -288,8 +295,6 @@ function AddEvent() {
                     Mark as Popular Event
                   </label>
                 </div>
-
-                {/* Hotel Mandatory */}
                 <div className="flex items-start gap-3 border-t border-gray-200 pt-3">
                   <input
                     type="checkbox"
@@ -323,14 +328,18 @@ function AddEvent() {
 
           {/* --- RIGHT COLUMN --- */}
           <div>
-            {/* Ticket Type */}
+            {/* Ticket Type Selector */}
             <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-8">
               <h2 className="text-lg font-bold text-gray-800 mb-4">
                 Ticket Delivery Method
               </h2>
               <div className="flex gap-4 mb-4">
                 <label
-                  className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${formData.ticketType === "online" ? "border-indigo-500 bg-indigo-50 text-indigo-700" : "border-gray-200 text-gray-500 hover:border-indigo-200"}`}
+                  className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
+                    formData.ticketType === "online"
+                      ? "border-indigo-500 bg-indigo-50 text-indigo-700"
+                      : "border-gray-200 text-gray-500 hover:border-indigo-200"
+                  }`}
                 >
                   <input
                     type="radio"
@@ -345,7 +354,11 @@ function AddEvent() {
                   <FiCheckCircle /> Online App Ticket
                 </label>
                 <label
-                  className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${formData.ticketType === "pdf" ? "border-indigo-500 bg-indigo-50 text-indigo-700" : "border-gray-200 text-gray-500 hover:border-indigo-200"}`}
+                  className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
+                    formData.ticketType === "pdf"
+                      ? "border-indigo-500 bg-indigo-50 text-indigo-700"
+                      : "border-gray-200 text-gray-500 hover:border-indigo-200"
+                  }`}
                 >
                   <input
                     type="radio"
@@ -361,42 +374,23 @@ function AddEvent() {
                 </label>
               </div>
 
+              {/* CHANGED: Info note only — no global PDF upload here anymore */}
               {formData.ticketType === "pdf" && (
-                <div className="animate-fade-in space-y-3">
-                  {/* Info Box */}
-                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-                    <p className="text-xs text-blue-800 font-medium leading-relaxed">
-                      <span className="block font-semibold mb-1">
-                        📋 How PDF Splitting Works:
-                      </span>
-                      If you upload a PDF with <strong>10 pages</strong>, the
-                      system will automatically create{" "}
-                      <strong>10 individual tickets</strong>. When a user buys a
-                      ticket, they receive exactly one page from this file as
-                      their unique ticket.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-600 mb-2">
-                      Upload Master Ticket PDF
-                    </label>
-                    <input
-                      type="file"
-                      accept="application/pdf"
-                      onChange={handlePdfUpload}
-                      className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
-                    />
-                    {formData.ticketPdf && (
-                      <p className="text-xs text-green-600 mt-2 font-medium">
-                        ✓ Selected: {formData.ticketPdf.name}
-                      </p>
-                    )}
-                  </div>
+                <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                  <p className="text-xs text-blue-800 font-medium leading-relaxed">
+                    <span className="block font-semibold mb-1">
+                      ℹ️ Note on PDF Uploads:
+                    </span>
+                    Upload a separate PDF for{" "}
+                    <strong>each seating category</strong> below. The number of
+                    available tickets will be auto-set based on the page count
+                    of each PDF.
+                  </p>
                 </div>
               )}
             </div>
 
+            {/* Seating Categories */}
             <h2 className="text-xl font-bold text-gray-800 mb-6">
               Seating & Pricing
             </h2>
@@ -418,6 +412,7 @@ function AddEvent() {
                     >
                       <FiTrash2 />
                     </button>
+
                     <div>
                       <label className={labelStyle}>Category Name</label>
                       <input
@@ -430,9 +425,11 @@ function AddEvent() {
                         }
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {/*  SELLING PRICE */}
                       <div>
-                        <label className={labelStyle}>Price (₹)</label>
+                        <label className={labelStyle}>Selling Price (₹)</label>
                         <div className={inputContainerStyle}>
                           <FiDollarSign className={iconStyle} />
                           <input
@@ -450,29 +447,90 @@ function AddEvent() {
                           />
                         </div>
                       </div>
+
+                      {/* PURCHASE PRICE */}
                       <div>
-                        <label className={labelStyle}>Quantity</label>
+                        <label className={labelStyle}>Purchase Cost (₹)</label>
                         <div className={inputContainerStyle}>
-                          <MdOutlineConfirmationNumber className={iconStyle} />
+                          <FiDollarSign className={iconStyle} />
                           <input
                             type="number"
-                            placeholder="0"
+                            placeholder="0.00"
                             className={inputStyle}
-                            value={cat.tickets}
+                            value={cat.purchasePrice || ""}
                             onChange={(e) =>
                               handleCategoryChange(
                                 index,
-                                "tickets",
+                                "purchasePrice",
                                 e.target.value,
                               )
                             }
                           />
                         </div>
+                        <p className="text-[10px] text-gray-400 mt-1 ml-1">
+                          *For internal profit calculation
+                        </p>
                       </div>
+
+                      {/* QUANTITY */}
+                      {formData.ticketType === "online" && (
+                        <div>
+                          <label className={labelStyle}>Quantity</label>
+                          <div className={inputContainerStyle}>
+                            <MdOutlineConfirmationNumber
+                              className={iconStyle}
+                            />
+                            <input
+                              type="number"
+                              placeholder="0"
+                              className={inputStyle}
+                              value={cat.tickets}
+                              onChange={(e) =>
+                                handleCategoryChange(
+                                  index,
+                                  "tickets",
+                                  e.target.value,
+                                )
+                              }
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
+
+                    {/* Per-category PDF upload */}
+                    {formData.ticketType === "pdf" && (
+                      <div className="mt-2 pt-3 border-t border-gray-100">
+                        <label className="block text-sm font-semibold text-indigo-600 mb-2">
+                          Upload PDF Tickets for "{cat.name || "this category"}"
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="file"
+                            accept="application/pdf"
+                            onChange={(e) => handleCategoryPdfUpload(index, e)}
+                            className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
+                          />
+                          <FiUploadCloud className="absolute top-2.5 right-3 text-gray-400" />
+                        </div>
+                        {cat.pdfFile ? (
+                          <p className="text-xs text-green-600 mt-1 flex items-center gap-1">
+                            <FiCheckCircle /> {cat.pdfFile.name}{" "}
+                            <span className="text-gray-400">
+                              (Qty auto-set from pages)
+                            </span>
+                          </p>
+                        ) : (
+                          <p className="text-xs text-red-400 mt-1">
+                            * Required for PDF ticket type
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))
               )}
+
               <button
                 type="button"
                 onClick={addNewCategory}
@@ -481,7 +539,7 @@ function AddEvent() {
                 <FiPlus className="text-lg" /> Add Seating Category
               </button>
 
-              {/* --- EVENT BANNER SECTION --- */}
+              {/* Event Banner */}
               <div className="mt-8 pt-6 border-t border-dashed border-gray-200">
                 <h3 className="text-lg font-bold text-gray-800 mb-1">
                   Event Banner
@@ -490,7 +548,6 @@ function AddEvent() {
                   Upload a high-quality cover image for your event
                 </p>
                 <div className="flex flex-wrap gap-4">
-                  {/* Show Upload Button ONLY if no image is selected */}
                   {formData.images.length === 0 && (
                     <label className="w-full h-40 bg-gray-50 border-2 border-dashed border-indigo-200 rounded-2xl flex flex-col items-center justify-center cursor-pointer hover:bg-indigo-50 hover:border-indigo-400 transition-all group">
                       <input
@@ -510,8 +567,6 @@ function AddEvent() {
                       </span>
                     </label>
                   )}
-
-                  {/* Show Preview ONLY if image is selected */}
                   {formData.images.length > 0 && (
                     <div className="w-full h-48 rounded-2xl overflow-hidden relative group shadow-md border border-gray-100">
                       <img

@@ -1,5 +1,6 @@
 // src/Components/Categories/Categories.jsx
 import React from "react";
+import { useNavigate } from "react-router-dom";
 
 const categories = [
   {
@@ -25,6 +26,8 @@ const categories = [
 ];
 
 function Categories() {
+  const navigate = useNavigate();
+
   return (
     <section className="py-16 bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-0">
@@ -40,6 +43,9 @@ function Categories() {
           {categories.map((cat) => (
             <div
               key={cat.id}
+              onClick={() =>
+                navigate("/allevents", { state: { category: cat.title } })
+              }
               className="group cursor-pointer flex flex-col items-center"
             >
               {/* Image Card Container */}

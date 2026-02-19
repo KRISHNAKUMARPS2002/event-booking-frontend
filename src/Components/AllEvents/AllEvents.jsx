@@ -1,9 +1,11 @@
 // src/Components/AllEvents/AllEvents.jsx
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import { HiOutlineLocationMarker, HiOutlineClock } from "react-icons/hi";
 import { MdConfirmationNumber } from "react-icons/md";
 import { IoHeart, IoHeartOutline } from "react-icons/io5";
+import { useAuth } from "../../context/AuthContext";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -21,12 +23,14 @@ const EventSkeleton = () => {
 
 const AllEvents = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+
   const [eventsData, setEventsData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [wishlistIds, setWishlistIds] = useState([]);
 
-  // --- FETCH DATA ---
+  // --- FETCH ALL EVENTS ---
   useEffect(() => {
     const fetchEvents = async () => {
       try {
@@ -55,11 +59,50 @@ const AllEvents = () => {
     fetchEvents();
   }, []);
 
-  const toggleWishlist = (id) => {
-    if (wishlistIds.includes(id)) {
-      setWishlistIds(wishlistIds.filter((item) => item !== id));
+  // --- FETCH USER'S WISHLIST ---
+  useEffect(() => {
+    if (user?.email) {
+      axios
+        .get(`${API_BASE_URL}/api/wishlist/${user.email}`)
+        .then((res) => {
+          if (res.data.success) {
+            const ids = res.data.data.map((item) =>
+              item.eventId._id ? item.eventId._id : item.eventId,
+            );
+            setWishlistIds(ids);
+          }
+        })
+        .catch((err) => console.error("Error fetching wishlist IDs:", err));
     } else {
-      setWishlistIds([...wishlistIds, id]);
+      setWishlistIds([]);
+    }
+  }, [user]);
+
+  // --- TOGGLE WISHLIST ACTION ---
+  const handleToggleWishlist = async (e, eventId) => {
+    e.stopPropagation();
+
+    if (!user?.email) {
+      alert("Please log in to add events to your wishlist.");
+      navigate("/login");
+      return;
+    }
+
+    try {
+      const res = await axios.post(`${API_BASE_URL}/api/wishlist/toggle`, {
+        userEmail: user.email,
+        eventId: eventId,
+      });
+
+      if (res.data.success) {
+        if (res.data.wishlisted) {
+          setWishlistIds((prev) => [...prev, eventId]);
+        } else {
+          setWishlistIds((prev) => prev.filter((id) => id !== eventId));
+        }
+      }
+    } catch (error) {
+      console.error("Error toggling wishlist:", error);
     }
   };
 
@@ -123,6 +166,7 @@ const AllEvents = () => {
               ))
             : eventsData.map((event) => {
                 const startingPrice = getStartingPrice(event.seatingCategories);
+                const isFavorited = wishlistIds.includes(event._id);
 
                 return (
                   <article
@@ -157,13 +201,10 @@ const AllEvents = () => {
                         )}
 
                         <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleWishlist(event._id);
-                          }}
-                          className="bg-white/20 backdrop-blur-sm p-2 rounded-full text-white hover:text-red-500 hover:bg-white transition-all duration-300 cursor-pointer"
+                          onClick={(e) => handleToggleWishlist(e, event._id)}
+                          className="bg-white/20 backdrop-blur-sm p-2 rounded-full text-white hover:text-red-500 hover:bg-white transition-all duration-300 cursor-pointer shadow-sm"
                         >
-                          {wishlistIds.includes(event._id) ? (
+                          {isFavorited ? (
                             <IoHeart size={24} className="text-red-500" />
                           ) : (
                             <IoHeartOutline size={24} />

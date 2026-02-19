@@ -40,7 +40,7 @@ import { FiHome, FiAlertCircle, FiCheckCircle } from "react-icons/fi";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
-// --- ROOM SELECTION MODAL COMPONENT (UPDATED) ---
+// --- ROOM SELECTION MODAL COMPONENT ---
 const RoomSelectionModal = ({ hotel, onClose, onConfirm }) => {
   const [selectedRoomId, setSelectedRoomId] = useState(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -444,19 +444,16 @@ const EventDetails = () => {
       return;
     }
 
-    // NEW: Check if event requires hotel booking
     if (event.requiresHotel) {
       setShowHotelRequirementModal(true);
       return;
     }
 
-    // NEW: Show PDF ticket info if applicable
-    if (event.ticketType === "pdf" && event.pdfTickets) {
+    if (event.ticketType === "pdf") {
       setShowPDFTicketInfoModal(true);
       return;
     }
 
-    // Proceed with booking
     proceedToAddTicketToCart(isDirectBooking);
   };
 
@@ -934,7 +931,7 @@ const EventDetails = () => {
       {showPDFTicketInfoModal && (
         <PDFTicketInfoModal
           eventName={event.eventName}
-          totalPages={event.pdfTickets?.length || 0}
+          totalPages={selectedCategory.ticketsAvailable || 0}
           onClose={() => setShowPDFTicketInfoModal(false)}
           onConfirm={() => {
             setShowPDFTicketInfoModal(false);
