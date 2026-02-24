@@ -2,6 +2,7 @@
 import React, { useRef } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import PrivateRoute from "./Components/PrivateRoute.jsx";
+import AdminPrivateRoute from "./Components/AdminPrivateRoute.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Home from "./pages/Home.jsx";
 import UpcomingEvents from "../src/Components/UpcomingEvents/UpcomingEvents.jsx";
@@ -26,6 +27,7 @@ import Payments from "./Components/Payments/Payments.jsx";
 import ManageUsers from "./Components/ManageUsers/ManageUsers.jsx";
 import TrackSales from "./Components/TrackSales/TrackSales.jsx";
 import Login from "./Components/Login/Login.jsx";
+import AdminLogin from "./Components/AdminLogin/AdminLogin.jsx";
 import VerifyOtp from "./Components/Login/VerifyOtp.jsx";
 import CheckoutSuccess from "./Components/CheckoutSuccess/CheckoutSuccess.jsx";
 
@@ -42,18 +44,24 @@ function AppWrapper() {
       {isAdminPage ? (
         // ADMIN ROUTES
         <Routes>
-          <Route path="/adminlandingpage" element={<AdminLandingPage />} />
-          <Route path="/adminsidebar" element={<AdminSidebar />} />
-          <Route path="/admintopbar" element={<Topbar />} />
-          <Route path="/admin/events" element={<AdminEvents />} />
-          <Route path="/admin/events/add" element={<AddEvent />} />
-          <Route path="/admin/events/edit/:id" element={<EditEvent />} />
-          <Route path="/admin/hotels" element={<AddHotels />} />
-          <Route path="/admin/hotels/add" element={<AddHotelsForm />} />
-          <Route path="/admin/hotels/edit/:id" element={<EditHotel />} />
-          <Route path="/admin/payments" element={<Payments />} />
-          <Route path="/admin/users" element={<ManageUsers />} />
-          <Route path="/admin/tracksales" element={<TrackSales />} />
+          {/* Public Admin Route */}
+          <Route path="/admin/login" element={<AdminLogin />} />
+
+          {/* Protected Admin Routes */}
+          <Route element={<AdminPrivateRoute />}>
+            <Route path="/adminlandingpage" element={<AdminLandingPage />} />
+            <Route path="/adminsidebar" element={<AdminSidebar />} />
+            <Route path="/admintopbar" element={<Topbar />} />
+            <Route path="/admin/events" element={<AdminEvents />} />
+            <Route path="/admin/events/add" element={<AddEvent />} />
+            <Route path="/admin/events/edit/:id" element={<EditEvent />} />
+            <Route path="/admin/hotels" element={<AddHotels />} />
+            <Route path="/admin/hotels/add" element={<AddHotelsForm />} />
+            <Route path="/admin/hotels/edit/:id" element={<EditHotel />} />
+            <Route path="/admin/payments" element={<Payments />} />
+            <Route path="/admin/users" element={<ManageUsers />} />
+            <Route path="/admin/tracksales" element={<TrackSales />} />
+          </Route>
         </Routes>
       ) : (
         // PUBLIC & USER ROUTES
