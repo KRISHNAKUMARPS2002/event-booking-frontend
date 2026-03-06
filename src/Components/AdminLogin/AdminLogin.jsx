@@ -35,14 +35,13 @@ export default function AdminLogin() {
     setLoading(true);
 
     try {
-      const response = await fetch(
-        "https://just4entertainment.com/api/admin/login",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        },
-      );
+      const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+      const response = await fetch(`${apiUrl}/api/admin/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
 
       const data = await response.json();
 
@@ -67,7 +66,7 @@ export default function AdminLogin() {
         );
       }
     } catch (err) {
-      setError("Server error. Please try again later.");
+      setError("Server error. Please check if the backend is running.");
       console.error("Login error:", err);
     } finally {
       setLoading(false);
@@ -94,7 +93,7 @@ export default function AdminLogin() {
         <div className="bg-[#151030] rounded-2xl shadow-2xl border border-gray-700 hover:border-gray-600 transition-all duration-300 overflow-hidden backdrop-blur-xl">
           {/* Header */}
           <div className="bg-gradient-to-r from-[#5b6cff] to-[#ff5c97] p-0.5">
-            <div className="bg-[#151030] px-8 py-6">
+            <div className="bg-[#151030] px-8 py-6 rounded-t-[14px]">
               <div className="flex items-center justify-center gap-3 mb-2">
                 <Lock className="w-6 h-6 text-[#5b6cff]" />
                 <h2 className="text-2xl font-bold text-white">Admin Portal</h2>
@@ -175,33 +174,11 @@ export default function AdminLogin() {
                 </div>
               </div>
 
-              {/* Remember Me & Forgot Password */}
-              <div className="flex items-center justify-between">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    disabled={loading}
-                    className="w-4 h-4 rounded bg-[#050816] border border-gray-600 text-[#5b6cff] focus:ring-[#5b6cff]"
-                  />
-                  <span className="text-sm text-gray-400 hover:text-gray-300 transition-colors">
-                    Remember me
-                  </span>
-                </label>
-                <a
-                  href="#"
-                  className="text-sm text-[#5b6cff] hover:text-[#ff5c97] transition-colors duration-300"
-                >
-                  Forgot password?
-                </a>
-              </div>
-
               {/* Submit Button */}
               <button
                 type="submit"
                 disabled={loading}
-                className={`w-full py-3 rounded-lg font-semibold text-white transition-all duration-300 flex items-center justify-center gap-2 ${
+                className={`w-full py-3 rounded-lg font-semibold text-white transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer ${
                   loading
                     ? "bg-gray-600 cursor-not-allowed opacity-70"
                     : "bg-gradient-to-r from-[#5b6cff] to-[#ff5c97] hover:shadow-lg hover:shadow-[#5b6cff]/50 active:scale-95"

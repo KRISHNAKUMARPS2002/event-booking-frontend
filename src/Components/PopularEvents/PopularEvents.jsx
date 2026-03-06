@@ -9,7 +9,7 @@ import { useAuth } from "../../context/AuthContext";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
-// SKELETON LOADER COMPONENT )
+// SKELETON LOADER COMPONENT
 const EventSkeleton = () => {
   return (
     <article className="relative group rounded-2xl overflow-hidden shadow-lg bg-white">
@@ -112,6 +112,13 @@ function PopularEvents() {
         .animate-shimmer {
           animation: shimmer 2s infinite;
         }
+        .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+        }
+        .scrollbar-hide {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
       `}</style>
 
       <div className="max-w-7xl mx-auto px-4 md:px-0 py-4 md:py-6">
@@ -127,10 +134,12 @@ function PopularEvents() {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-hide snap-x snap-mandatory">
           {loading
             ? Array.from({ length: 6 }).map((_, index) => (
-                <EventSkeleton key={index} />
+                <div key={index} className="flex-shrink-0 w-[380px] snap-start">
+                  <EventSkeleton />
+                </div>
               ))
             : events.map((event) => {
                 const isFavorited = wishlistIds.includes(event._id);
@@ -145,7 +154,7 @@ function PopularEvents() {
                 return (
                   <article
                     key={event._id}
-                    className="relative group rounded-2xl overflow-hidden shadow-lg bg-white transition-transform hover:-translate-y-1 animate-fadeIn"
+                    className="relative group rounded-2xl overflow-hidden shadow-lg bg-white transition-transform hover:-translate-y-1 animate-fadeIn flex-shrink-0 w-[380px] snap-start"
                   >
                     {/* Image Section */}
                     <div className="relative h-[500px] w-full overflow-hidden">
@@ -157,7 +166,6 @@ function PopularEvents() {
 
                       <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
 
-                      {/* Top Badge & Dynamic Heart */}
                       <div className="absolute top-4 left-0 right-4 flex justify-between items-start">
                         <span className="bg-white text-yellow-600 px-3 py-1 text-xs font-bold uppercase tracking-wider">
                           Trending

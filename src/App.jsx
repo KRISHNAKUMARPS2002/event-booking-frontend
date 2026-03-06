@@ -30,6 +30,7 @@ import Login from "./Components/Login/Login.jsx";
 import AdminLogin from "./Components/AdminLogin/AdminLogin.jsx";
 import VerifyOtp from "./Components/Login/VerifyOtp.jsx";
 import CheckoutSuccess from "./Components/CheckoutSuccess/CheckoutSuccess.jsx";
+import ScrollToTop from "./Components/ScrollToTop.jsx";
 
 function AppWrapper() {
   const location = useLocation();
@@ -104,6 +105,7 @@ function AppWrapper() {
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <AppWrapper />
     </BrowserRouter>
   );

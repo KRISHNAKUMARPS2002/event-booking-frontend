@@ -160,7 +160,7 @@ const Cart = () => {
 
   // --- CALCULATIONS ---
   const ticketTotal = cartData.tickets.reduce(
-    (sum, t) => sum + (t.totalPrice || 0),
+    (sum, t) => sum + (Number(t.totalPrice) || 0),
     0,
   );
 
@@ -359,8 +359,13 @@ const Cart = () => {
                               {ticket.eventName}
                             </h3>
                             <span className="text-lg font-bold text-gray-900">
-                              ₹{ticket.totalPrice}
+                              ₹{Number(ticket.totalPrice || 0).toFixed(2)}
                             </span>
+                            <p className="text-xs text-gray-500 mt-1">
+                              ₹{ticket.pricePerTicket} per person ×{" "}
+                              {ticket.adults + ticket.children} × Qty{" "}
+                              {ticket.quantity || 1}
+                            </p>
                           </div>
                           <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
                             <span className="flex items-center gap-1">
@@ -373,7 +378,8 @@ const Cart = () => {
                           <div className="mt-2 flex flex-wrap gap-2">
                             <span className="text-xs text-gray-600 bg-white inline-block px-2 py-1 rounded border border-gray-200">
                               {ticket.seatType} • {ticket.adults} Adults,{" "}
-                              {ticket.children} Kids
+                              {ticket.children} Kids • Qty:{" "}
+                              {ticket.quantity || 1}
                             </span>
                             {ticket.ticketType === "pdf" && (
                               <span className="text-xs bg-blue-100 text-blue-800 font-bold inline-block px-2 py-1 rounded border border-blue-200">

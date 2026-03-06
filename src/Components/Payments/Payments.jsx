@@ -1,5 +1,5 @@
 // src/Components/Payments/Payments.jsx
-import React, { useState, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Topbar from "../../pages/Topbar/Topbar";
 import AdminSidebar from "../../pages/AdminSidebar/AdminSidebar";
 import {
@@ -9,113 +9,90 @@ import {
   FiChevronDown,
 } from "react-icons/fi";
 
-// --- MOCK DATA ---
-const originalPayments = [
-  {
-    id: "00001",
-    name: "Christine Brooks",
-    email: "example@mail.com",
-    date: "14 Feb 2019",
-    payment: "200.00",
-    status: "Completed",
-  },
-  {
-    id: "00002",
-    name: "Rosie Pearson",
-    email: "example@mail.com",
-    date: "14 Feb 2019",
-    payment: "140.00",
-    status: "Failed",
-  },
-  {
-    id: "00003",
-    name: "Darrell Caldwell",
-    email: "example@mail.com",
-    date: "14 Feb 2019",
-    payment: "500.00",
-    status: "Processing",
-  },
-  {
-    id: "00004",
-    name: "Gilbert Johnston",
-    email: "example@mail.com",
-    date: "14 Feb 2019",
-    payment: "230.00",
-    status: "Completed",
-  },
-  {
-    id: "00005",
-    name: "Alan Cain",
-    email: "example@mail.com",
-    date: "14 Feb 2019",
-    payment: "240.00",
-    status: "Completed",
-  },
-  {
-    id: "00006",
-    name: "Alfred Murray",
-    email: "example@mail.com",
-    date: "14 Feb 2019",
-    payment: "1000.00",
-    status: "Completed",
-  },
-  {
-    id: "00007",
-    name: "Gilbert Johnston",
-    email: "example@mail.com",
-    date: "14 Feb 2019",
-    payment: "230.00",
-    status: "Completed",
-  },
-  {
-    id: "00008",
-    name: "Gilbert Johnston",
-    email: "example@mail.com",
-    date: "14 Feb 2019",
-    payment: "230.00",
-    status: "Completed",
-  },
-];
-
 // --- STATUS BADGE COMPONENT ---
 const StatusBadge = ({ status }) => {
+  const normalizedStatus = status
+    ? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()
+    : "Completed";
+
   const styles = {
     Completed: "bg-[#8b5cf6]", // Purple
     Failed: "bg-[#f87171]", // Red
-    Processing: "bg-[#818cf8]", // Indigo/Blueish (Matching screenshot)
+    Processing: "bg-[#818cf8]", // Indigo
   };
 
   return (
     <span
-      className={`${styles[status] || "bg-gray-400"} text-white text-xs font-medium px-4 py-1.5 rounded-[6px] inline-block min-w-[90px] text-center`}
+      className={`${styles[normalizedStatus] || "bg-[#8b5cf6]"} text-white text-xs font-medium px-4 py-1.5 rounded-[6px] inline-block min-w-[90px] text-center`}
     >
-      {status}
+      {normalizedStatus}
     </span>
   );
 };
 
 const Payments = () => {
+  const [payments, setPayments] = useState([]);
+  const [loading, setLoading] = useState(true);
+
   // FILTER STATE
   const [filters, setFilters] = useState({
     date: "",
     method: "",
-    amount: "",
     status: "",
   });
 
+  const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+  // FETCH PAYMENTS
+  useEffect(() => {
+    const fetchPayments = async () => {
+      try {
+        setLoading(true);
+        const res = await fetch(`${API_URL}/api/admin/payments`);
+        const result = await res.json();
+
+        if (result.success) {
+          setPayments(result.data);
+        }
+      } catch (error) {
+        console.error("Failed to fetch payments:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPayments();
+  }, []);
+
+  // DERIVE DYNAMIC OPTIONS FOR DROPDOWNS
+  const uniqueDates = [...new Set(payments.map((p) => p.date))];
+  const uniqueMethods = [...new Set(payments.map((p) => p.method))];
+  const uniqueStatuses = [...new Set(payments.map((p) => p.status))];
+
   // APPLY FILTERS
   const filteredPayments = useMemo(() => {
-    return originalPayments.filter((p) => {
+    return payments.filter((p) => {
       const byDate = filters.date ? p.date === filters.date : true;
-      const byStatus = filters.status ? p.status === filters.status : true;
-      return byDate && byStatus;
+      const byMethod = filters.method ? p.method === filters.method : true;
+      const byStatus = filters.status
+        ? p.status.toLowerCase() === filters.status.toLowerCase()
+        : true;
+      return byDate && byMethod && byStatus;
     });
-  }, [filters]);
+  }, [filters, payments]);
 
   // RESET FILTERS
   const resetFilters = () => {
-    setFilters({ date: "", method: "", amount: "", status: "" });
+    setFilters({ date: "", method: "", status: "" });
   };
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center min-h-screen bg-[#f6f7fb]">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#8b5cf6]"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen w-full bg-[#f6f7fb]">
@@ -138,7 +115,7 @@ const Payments = () => {
             <h2 className="text-2xl font-bold text-gray-800">Payments</h2>
           </div>
           <span className="text-sm font-medium text-gray-500">
-            Aug 01 - Aug 07
+            Overall History
           </span>
         </div>
 
@@ -162,8 +139,12 @@ const Payments = () => {
                   setFilters({ ...filters, date: e.target.value })
                 }
               >
-                <option value="">Date</option>
-                <option value="14 Feb 2019">14 Feb 2019</option>
+                <option value="">All Dates</option>
+                {uniqueDates.map((date, i) => (
+                  <option key={i} value={date}>
+                    {date}
+                  </option>
+                ))}
               </select>
               <FiChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
             </div>
@@ -177,9 +158,12 @@ const Payments = () => {
                   setFilters({ ...filters, method: e.target.value })
                 }
               >
-                <option value="">Payment Method</option>
-                <option value="Card">Card</option>
-                <option value="UPI">UPI</option>
+                <option value="">All Methods</option>
+                {uniqueMethods.map((method, i) => (
+                  <option key={i} value={method}>
+                    {method}
+                  </option>
+                ))}
               </select>
               <FiChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
             </div>
@@ -193,10 +177,12 @@ const Payments = () => {
                   setFilters({ ...filters, status: e.target.value })
                 }
               >
-                <option value="">Status</option>
-                <option value="Completed">Completed</option>
-                <option value="Processing">Processing</option>
-                <option value="Failed">Failed</option>
+                <option value="">All Statuses</option>
+                {uniqueStatuses.map((status, i) => (
+                  <option key={i} value={status}>
+                    {status}
+                  </option>
+                ))}
               </select>
               <FiChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
             </div>
@@ -218,7 +204,7 @@ const Payments = () => {
               <thead>
                 <tr className="border-b border-gray-100">
                   <th className="py-5 px-6 text-left text-sm font-bold text-gray-400 uppercase tracking-wider w-[100px]">
-                    Id
+                    Transaction Id
                   </th>
                   <th className="py-5 px-6 text-left text-sm font-bold text-gray-400 uppercase tracking-wider">
                     Name
@@ -230,7 +216,7 @@ const Payments = () => {
                     Date
                   </th>
                   <th className="py-5 px-6 text-left text-sm font-bold text-gray-400 uppercase tracking-wider">
-                    Payment
+                    Amount
                   </th>
                   <th className="py-5 px-6 text-left text-sm font-bold text-gray-400 uppercase tracking-wider">
                     Status
@@ -238,28 +224,39 @@ const Payments = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
-                {filteredPayments.map((p, i) => (
-                  <tr key={i} className="hover:bg-gray-50/50 transition-colors">
-                    <td className="py-5 px-6 text-sm font-semibold text-gray-700">
-                      {p.id}
-                    </td>
-                    <td className="py-5 px-6 text-sm text-gray-600">
-                      {p.name}
-                    </td>
-                    <td className="py-5 px-6 text-sm text-gray-600">
-                      {p.email}
-                    </td>
-                    <td className="py-5 px-6 text-sm text-gray-600">
-                      {p.date}
-                    </td>
-                    <td className="py-5 px-6 text-sm text-gray-600">
-                      {p.payment}
-                    </td>
-                    <td className="py-5 px-6">
-                      <StatusBadge status={p.status} />
+                {filteredPayments.length > 0 ? (
+                  filteredPayments.map((p, i) => (
+                    <tr
+                      key={i}
+                      className="hover:bg-gray-50/50 transition-colors"
+                    >
+                      <td className="py-5 px-6 text-sm font-semibold text-gray-700">
+                        {p.id}
+                      </td>
+                      <td className="py-5 px-6 text-sm text-gray-600 capitalize">
+                        {p.name}
+                      </td>
+                      <td className="py-5 px-6 text-sm text-gray-600">
+                        {p.email}
+                      </td>
+                      <td className="py-5 px-6 text-sm text-gray-600">
+                        {p.date}
+                      </td>
+                      <td className="py-5 px-6 text-sm font-medium text-gray-700">
+                        ₹{p.payment}
+                      </td>
+                      <td className="py-5 px-6">
+                        <StatusBadge status={p.status} />
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="6" className="py-8 text-center text-gray-500">
+                      No payments found.
                     </td>
                   </tr>
-                ))}
+                )}
               </tbody>
             </table>
           </div>

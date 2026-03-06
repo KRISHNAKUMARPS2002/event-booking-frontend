@@ -1,5 +1,5 @@
 // src/Components/ManageUsers/ManageUsers.jsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Topbar from "../../pages/Topbar/Topbar";
 import AdminSidebar from "../../pages/AdminSidebar/AdminSidebar";
 import {
@@ -7,6 +7,7 @@ import {
   FiRotateCw,
   FiTrendingUp,
   FiChevronDown,
+  FiX,
 } from "react-icons/fi";
 import {
   FaUsers,
@@ -14,43 +15,8 @@ import {
   FaUserTimes,
   FaBan,
   FaEnvelope,
+  FaCheckCircle,
 } from "react-icons/fa";
-
-// --- MOCK DATA ---
-const initialUsers = [
-  {
-    id: 1,
-    img: "/assets/gowtham.jpg",
-    name: "Example",
-    email: "example@mail.com",
-    date: "Aug 05, 09:28",
-    status: "Active",
-  },
-  {
-    id: 2,
-    img: "/assets/gowtham.jpg",
-    name: "Example",
-    email: "example@mail.com",
-    date: "Aug 05, 09:20",
-    status: "Active",
-  },
-  {
-    id: 3,
-    img: "/assets/gowtham.jpg",
-    name: "Example",
-    email: "example@mail.com",
-    date: "Aug 05, 09:15",
-    status: "Active",
-  },
-  {
-    id: 4,
-    img: "/assets/gowtham.jpg",
-    name: "Example",
-    email: "example@mail.com",
-    date: "Aug 05, 08:10",
-    status: "Active",
-  },
-];
 
 // --- STAT CARD COMPONENT ---
 const StatCard = ({ label, value, icon: Icon, gradient }) => (
@@ -63,27 +29,147 @@ const StatCard = ({ label, value, icon: Icon, gradient }) => (
         <Icon />
       </div>
     </div>
-
     <div>
       <div className="flex items-baseline gap-2">
         <h2 className="text-3xl font-bold text-gray-900">{value}</h2>
         <span className="text-lg text-gray-900">Users</span>
-      </div>
-      <div className="flex items-center gap-2 mt-2 text-sm text-[#00c67a] font-medium">
-        <FiTrendingUp />
-        <span>18.5% compared to last month</span>
       </div>
     </div>
   </div>
 );
 
 const ManageUsers = () => {
-  const [users, setUsers] = useState(initialUsers);
-  const [filters, setFilters] = useState({ date: "", type: "", status: "" });
+  const [users, setUsers] = useState([]);
+  const [stats, setStats] = useState({
+    totalUsers: 0,
+    activeUsers: 0,
+    inactiveUsers: 0,
+  });
+  const [loading, setLoading] = useState(true);
 
-  const resetFilters = () => {
-    setFilters({ date: "", type: "", status: "" });
+  // Filtering
+  const [filters, setFilters] = useState({ role: "", status: "" });
+
+  // Email Modal State
+  const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
+  const [selectedUserEmail, setSelectedUserEmail] = useState("");
+  const [emailSubject, setEmailSubject] = useState("");
+  const [emailMessage, setEmailMessage] = useState("");
+  const [sendingEmail, setSendingEmail] = useState(false);
+
+  const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+  // --- FETCH USERS ---
+  const fetchUsers = async () => {
+    try {
+      setLoading(true);
+      const res = await fetch(`${API_URL}/api/admin/users`);
+      const result = await res.json();
+      if (result.success) {
+        setUsers(result.data);
+        setStats(result.stats);
+      }
+    } catch (error) {
+      console.error("Failed to fetch users", error);
+    } finally {
+      setLoading(false);
+    }
   };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  // --- TOGGLE USER STATUS (BLOCK/UNBLOCK) ---
+  const handleToggleStatus = async (userId) => {
+    try {
+      const res = await fetch(
+        `${API_URL}/api/admin/users/${userId}/toggle-status`,
+        { method: "PUT" },
+      );
+      const result = await res.json();
+
+      if (result.success) {
+        setUsers(
+          users.map((u) =>
+            u.id === userId ? { ...u, status: result.newStatus } : u,
+          ),
+        );
+
+        setStats((prevStats) => {
+          const isNowBlocked = result.newStatus === "blocked";
+          return {
+            ...prevStats,
+            activeUsers: isNowBlocked
+              ? prevStats.activeUsers - 1
+              : prevStats.activeUsers + 1,
+            inactiveUsers: isNowBlocked
+              ? prevStats.inactiveUsers + 1
+              : prevStats.inactiveUsers - 1,
+          };
+        });
+
+        alert(result.message);
+      }
+    } catch (error) {
+      console.error("Failed to toggle status", error);
+    }
+  };
+
+  // --- SEND EMAIL ---
+  const openEmailModal = (email) => {
+    setSelectedUserEmail(email);
+    setEmailSubject("");
+    setEmailMessage("");
+    setIsEmailModalOpen(true);
+  };
+
+  const handleSendEmail = async (e) => {
+    e.preventDefault();
+    setSendingEmail(true);
+
+    try {
+      const res = await fetch(`${API_URL}/api/admin/users/send-email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: selectedUserEmail,
+          subject: emailSubject,
+          message: emailMessage,
+        }),
+      });
+
+      const result = await res.json();
+      if (result.success) {
+        alert("Email sent successfully!");
+        setIsEmailModalOpen(false);
+      } else {
+        alert("Failed to send email: " + result.message);
+      }
+    } catch (error) {
+      console.error("Send email error:", error);
+      alert("Failed to send email due to server error.");
+    } finally {
+      setSendingEmail(false);
+    }
+  };
+
+  // --- FILTERING LOGIC ---
+  const filteredUsers = users.filter((user) => {
+    const matchRole = filters.role ? user.role === filters.role : true;
+    const matchStatus = filters.status ? user.status === filters.status : true;
+    return matchRole && matchStatus;
+  });
+
+  const resetFilters = () => setFilters({ role: "", status: "" });
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-screen bg-[#f6f7fb]">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#5b6cff]"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen w-full bg-[#f6f7fb]">
@@ -96,7 +182,7 @@ const ManageUsers = () => {
       </div>
 
       {/* Main Content */}
-      <div className="pt-[110px] px-4 pb-10 lg:ml-[240px] lg:pr-10 lg:pl-12 transition-all duration-300">
+      <div className="pt-[110px] px-4 pb-10 lg:ml-[240px] lg:pr-10 lg:pl-12 transition-all duration-300 relative">
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
           <div className="flex items-center gap-4">
@@ -105,28 +191,25 @@ const ManageUsers = () => {
             </div>
             <h2 className="text-2xl font-bold text-gray-800">Manage Users</h2>
           </div>
-          <span className="text-sm font-medium text-gray-500">
-            Aug 01 - Aug 07
-          </span>
         </div>
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <StatCard
             label="Total Users"
-            value="170,000"
+            value={stats.totalUsers}
             icon={FaUsers}
             gradient="bg-gradient-to-br from-[#4AA6F4] to-[#D75BF6]"
           />
           <StatCard
             label="Active Users"
-            value="140,000"
+            value={stats.activeUsers}
             icon={FaUserCheck}
             gradient="bg-gradient-to-br from-[#4AA6F4] to-[#806bf9]"
           />
           <StatCard
-            label="Inactive Users"
-            value="20,000"
+            label="Blocked Users"
+            value={stats.inactiveUsers}
             icon={FaUserTimes}
             gradient="bg-gradient-to-br from-[#FF9AD0] to-[#FF5C97]"
           />
@@ -135,51 +218,35 @@ const ManageUsers = () => {
         {/* Filter Bar */}
         <div className="flex flex-col xl:flex-row gap-4 mb-8 items-center justify-between">
           <div className="flex flex-col md:flex-row gap-4 w-full xl:w-auto">
-            {/* Filter Label Button */}
-            <button className="flex items-center justify-center gap-2 px-6 py-3.5 bg-white border border-gray-200 rounded-xl text-gray-600 font-medium shadow-sm hover:bg-gray-50 transition-colors min-w-[140px]">
+            <button className="flex items-center justify-center gap-2 px-6 py-3.5 bg-white border border-gray-200 rounded-xl text-gray-600 font-medium shadow-sm min-w-[140px]">
               <FiFilter className="text-lg" /> Filter By
             </button>
 
-            {/* Joined Filter Group (The Pill) */}
             <div className="flex flex-col sm:flex-row w-full md:w-auto bg-white border border-gray-200 rounded-xl shadow-sm divide-y sm:divide-y-0 sm:divide-x divide-gray-200 overflow-hidden">
               <div className="relative group min-w-[160px]">
                 <select
-                  className="w-full appearance-none bg-transparent py-3.5 pl-5 pr-10 text-sm text-gray-600 outline-none cursor-pointer hover:bg-gray-50 transition-colors"
-                  value={filters.date}
+                  className="w-full appearance-none bg-transparent py-3.5 pl-5 pr-10 text-sm text-gray-600 outline-none cursor-pointer hover:bg-gray-50"
+                  value={filters.role}
                   onChange={(e) =>
-                    setFilters({ ...filters, date: e.target.value })
+                    setFilters({ ...filters, role: e.target.value })
                   }
                 >
-                  <option value="">14 Feb 2019</option>
-                  <option value="2024">2024</option>
-                </select>
-                <FiChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-              </div>
-
-              <div className="relative group min-w-[160px]">
-                <select
-                  className="w-full appearance-none bg-transparent py-3.5 pl-5 pr-10 text-sm text-gray-600 outline-none cursor-pointer hover:bg-gray-50 transition-colors"
-                  value={filters.type}
-                  onChange={(e) =>
-                    setFilters({ ...filters, type: e.target.value })
-                  }
-                >
-                  <option value="">Types of User</option>
+                  <option value="">All Roles</option>
                   <option value="admin">Admin</option>
-                  <option value="guest">Guest</option>
+                  <option value="user">User</option>
                 </select>
                 <FiChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
               </div>
 
               <div className="relative group min-w-[160px]">
                 <select
-                  className="w-full appearance-none bg-transparent py-3.5 pl-5 pr-10 text-sm text-gray-600 outline-none cursor-pointer hover:bg-gray-50 transition-colors"
+                  className="w-full appearance-none bg-transparent py-3.5 pl-5 pr-10 text-sm text-gray-600 outline-none cursor-pointer hover:bg-gray-50"
                   value={filters.status}
                   onChange={(e) =>
                     setFilters({ ...filters, status: e.target.value })
                   }
                 >
-                  <option value="">Status</option>
+                  <option value="">All Status</option>
                   <option value="active">Active</option>
                   <option value="blocked">Blocked</option>
                 </select>
@@ -188,10 +255,9 @@ const ManageUsers = () => {
             </div>
           </div>
 
-          {/* Reset Button */}
           <button
             onClick={resetFilters}
-            className="flex items-center justify-center gap-2 px-6 py-3.5 bg-white border border-red-100 text-red-500 rounded-xl font-medium shadow-sm hover:bg-red-50 transition-colors w-full xl:w-auto"
+            className="flex items-center justify-center gap-2 px-6 py-3.5 bg-white border border-red-100 text-red-500 rounded-xl font-medium shadow-sm hover:bg-red-50 w-full xl:w-auto"
           >
             <FiRotateCw /> Reset Filter
           </button>
@@ -213,7 +279,7 @@ const ManageUsers = () => {
                     Email
                   </th>
                   <th className="py-5 px-6 text-left text-sm font-semibold text-gray-500 uppercase tracking-wider">
-                    Date and Time
+                    Joined Date
                   </th>
                   <th className="py-5 px-6 text-left text-sm font-semibold text-gray-500 uppercase tracking-wider">
                     Status
@@ -224,78 +290,172 @@ const ManageUsers = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
-                {users.map((user) => (
-                  <tr
-                    key={user.id}
-                    className="hover:bg-gray-50/80 transition-colors group"
-                  >
-                    <td className="py-4 px-6">
-                      <img
-                        src={user.img}
-                        alt={user.name}
-                        className="w-12 h-12 rounded-full object-cover border-2 border-gray-100 shadow-sm"
-                      />
-                    </td>
-                    <td className="py-4 px-6 text-sm font-medium text-gray-800">
-                      {user.name}
-                    </td>
-                    <td className="py-4 px-6 text-sm text-gray-600">
-                      {user.email}
-                    </td>
-                    <td className="py-4 px-6 text-sm text-gray-600">
-                      {user.date}
-                    </td>
-                    <td className="py-4 px-6">
-                      <span className="px-3 py-1 rounded-full text-xs font-semibold bg-green-50 text-green-600 border border-green-100">
-                        {user.status}
-                      </span>
-                    </td>
-                    <td className="py-4 px-6">
-                      <div className="flex items-center gap-6">
-                        <button className="flex flex-col items-center gap-1 group/btn">
-                          <div className="w-8 h-8 rounded-full bg-red-50 flex items-center justify-center text-red-500 group-hover/btn:bg-red-100 transition-colors">
-                            <FaBan size={14} />
-                          </div>
-                          <span className="text-[10px] font-medium text-red-400">
-                            Block
-                          </span>
-                        </button>
-                        <button className="flex flex-col items-center gap-1 group/btn">
-                          <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 group-hover/btn:bg-blue-100 transition-colors">
-                            <FaEnvelope size={14} />
-                          </div>
-                          <span className="text-[10px] font-medium text-blue-400">
-                            Email
-                          </span>
-                        </button>
-                      </div>
+                {filteredUsers.length > 0 ? (
+                  filteredUsers.map((user) => (
+                    <tr
+                      key={user.id}
+                      className="hover:bg-gray-50/80 transition-colors group"
+                    >
+                      <td className="py-4 px-6">
+                        <img
+                          src={user.img}
+                          alt={user.name}
+                          className="w-12 h-12 rounded-full object-cover border-2 border-gray-100 shadow-sm"
+                        />
+                      </td>
+                      <td className="py-4 px-6 text-sm font-medium text-gray-800 capitalize">
+                        {user.name}
+                      </td>
+                      <td className="py-4 px-6 text-sm text-gray-600">
+                        {user.email}
+                      </td>
+                      <td className="py-4 px-6 text-sm text-gray-600">
+                        {user.date}
+                      </td>
+                      <td className="py-4 px-6">
+                        <span
+                          className={`px-3 py-1 rounded-full text-xs font-semibold border ${
+                            user.status === "active"
+                              ? "bg-green-50 text-green-600 border-green-100"
+                              : "bg-red-50 text-red-600 border-red-100"
+                          }`}
+                        >
+                          {user.status}
+                        </span>
+                      </td>
+                      <td className="py-4 px-6">
+                        <div className="flex items-center gap-6">
+                          {/* Block/Unblock Button */}
+                          <button
+                            onClick={() => handleToggleStatus(user.id)}
+                            className="flex flex-col items-center gap-1 group/btn"
+                          >
+                            <div
+                              className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+                                user.status === "active"
+                                  ? "bg-red-50 text-red-500 group-hover/btn:bg-red-100"
+                                  : "bg-green-50 text-green-500 group-hover/btn:bg-green-100"
+                              }`}
+                            >
+                              {user.status === "active" ? (
+                                <FaBan size={14} />
+                              ) : (
+                                <FaCheckCircle size={14} />
+                              )}
+                            </div>
+                            <span
+                              className={`text-[10px] font-medium ${user.status === "active" ? "text-red-400" : "text-green-400"}`}
+                            >
+                              {user.status === "active" ? "Block" : "Unblock"}
+                            </span>
+                          </button>
+
+                          {/* Email Button */}
+                          <button
+                            onClick={() => openEmailModal(user.email)}
+                            className="flex flex-col items-center gap-1 group/btn"
+                          >
+                            <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 group-hover/btn:bg-blue-100 transition-colors">
+                              <FaEnvelope size={14} />
+                            </div>
+                            <span className="text-[10px] font-medium text-blue-400">
+                              Email
+                            </span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="6" className="py-8 text-center text-gray-500">
+                      No users found matching filters.
                     </td>
                   </tr>
-                ))}
+                )}
               </tbody>
             </table>
           </div>
-
-          {/* Pagination Placeholder (Visual Only) */}
-          <div className="py-4 px-6 border-t border-gray-50 flex items-center justify-between text-sm text-gray-500">
-            <span>Showing 1-4 of 120 users</span>
-            <div className="flex gap-2">
-              <button className="px-3 py-1 rounded-lg hover:bg-gray-100">
-                Prev
-              </button>
-              <button className="px-3 py-1 rounded-lg bg-[#ff5c97] text-white shadow-md">
-                1
-              </button>
-              <button className="px-3 py-1 rounded-lg hover:bg-gray-100">
-                2
-              </button>
-              <button className="px-3 py-1 rounded-lg hover:bg-gray-100">
-                Next
-              </button>
-            </div>
-          </div>
         </div>
       </div>
+
+      {/* --- EMAIL MODAL --- */}
+      {isEmailModalOpen && (
+        <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-fade-in-up">
+            <div className="bg-gradient-to-r from-[#4AA6F4] to-[#D75BF6] p-4 flex justify-between items-center text-white">
+              <h3 className="text-lg font-bold flex items-center gap-2">
+                <FaEnvelope /> Send Email to User
+              </h3>
+              <button
+                onClick={() => setIsEmailModalOpen(false)}
+                className="hover:bg-white/20 p-1 rounded-full transition-colors"
+              >
+                <FiX size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSendEmail} className="p-6">
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  To
+                </label>
+                <input
+                  type="email"
+                  value={selectedUserEmail}
+                  disabled
+                  className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-500 cursor-not-allowed"
+                />
+              </div>
+
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Subject
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={emailSubject}
+                  onChange={(e) => setEmailSubject(e.target.value)}
+                  placeholder="e.g. Important Update regarding your account"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#4AA6F4] outline-none text-gray-900 bg-white"
+                />
+              </div>
+
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Message
+                </label>
+                <textarea
+                  required
+                  value={emailMessage}
+                  onChange={(e) => setEmailMessage(e.target.value)}
+                  rows="5"
+                  placeholder="Type your message here..."
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#4AA6F4] outline-none resize-none text-gray-900 bg-white"
+                ></textarea>
+              </div>
+
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsEmailModalOpen(false)}
+                  className="px-5 py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={sendingEmail}
+                  className="px-5 py-2 text-white bg-gradient-to-r from-[#4AA6F4] to-[#D75BF6] hover:shadow-md hover:opacity-90 rounded-lg font-medium transition-all flex items-center gap-2"
+                >
+                  {sendingEmail ? "Sending..." : "Send Email"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

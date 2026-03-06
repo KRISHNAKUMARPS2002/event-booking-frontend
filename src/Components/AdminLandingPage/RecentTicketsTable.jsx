@@ -2,42 +2,49 @@
 import React from "react";
 import "./RecentTicketsTable.css";
 
-function RecentTicketsTable() {
-  return (
-    <div className="tableBox">
-      <h3>Recent Tickets</h3>
+function RecentTicketsTable({ tickets }) {
+  if (!tickets || tickets.length === 0) {
+    return (
+      <div className="tableBox">
+        <h3>Recent Tickets</h3>
+        <p className="text-gray-500 mt-4 text-center">
+          No recent bookings found.
+        </p>
+      </div>
+    );
+  }
 
-      <table>
+  return (
+    <div className="tableBox overflow-x-auto">
+      <h3>Recent Tickets</h3>
+      <table className="min-w-full">
         <thead>
           <tr>
             <th>Assignee</th>
-            <th>Subject</th>
-            <th>Status</th>
-            <th>Last Update</th>
+            <th>Event Name</th>
+            <th>Payment Status</th>
+            <th>Booking Time</th>
             <th>Ticket ID</th>
           </tr>
         </thead>
-
         <tbody>
-          <tr>
-            <td data-label="Assignee">John</td>
-            <td data-label="Subject">UFC 321 Use</td>
-            <td data-label="Status">
-              <span className="status processing">Processing</span>
-            </td>
-            <td data-label="Last Update">Aug 05, 09:28</td>
-            <td data-label="Ticket ID">PKT-08378</td>
-          </tr>
-
-          <tr>
-            <td data-label="Assignee">Alex</td>
-            <td data-label="Subject">Formula One</td>
-            <td data-label="Status">
-              <span className="status completed">Completed</span>
-            </td>
-            <td data-label="Last Update">Aug 05, 09:30</td>
-            <td data-label="Ticket ID">PKT-09321</td>
-          </tr>
+          {tickets.map((ticket) => (
+            <tr key={ticket.id}>
+              <td data-label="Assignee" className="capitalize">
+                {ticket.assignee}
+              </td>
+              <td data-label="Subject">{ticket.subject}</td>
+              <td data-label="Status">
+                <span
+                  className={`status ${ticket.status.toLowerCase() === "paid" ? "completed" : "processing"}`}
+                >
+                  {ticket.status}
+                </span>
+              </td>
+              <td data-label="Last Update">{ticket.lastUpdate}</td>
+              <td data-label="Ticket ID">{ticket.ticketId}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>

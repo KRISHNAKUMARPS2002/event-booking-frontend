@@ -1,19 +1,24 @@
 // src/Components/AdminLandingPage/TickersChart.jsx
 import React from "react";
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import "./TotalTicketsChart.css";
 
-const data = [
-  { name: "Tickets Sold", value: 400, color: "#3b82f6" },
-  { name: "Tickets Left", value: 300, color: "#facc15" },
-  { name: "Tickets in Cart", value: 300, color: "#ef4444" },
-];
+function TotalTicketsChart({ chartData }) {
+  const data = [
+    { name: "Tickets Sold", value: chartData.ticketsSold, color: "#3b82f6" },
+    { name: "Tickets Left", value: chartData.ticketsLeft, color: "#facc15" },
+    {
+      name: "Tickets in Cart",
+      value: chartData.ticketsInCart,
+      color: "#ef4444",
+    },
+  ];
 
-function TotalTicketsChart() {
+  const total = data.reduce((sum, item) => sum + item.value, 0) || 1;
+
   return (
     <div className="chartBox">
       <h3>Total Tickets</h3>
-
       <div className="donutWrapper">
         <ResponsiveContainer width="80%" height={200}>
           <PieChart>
@@ -32,7 +37,6 @@ function TotalTicketsChart() {
         </ResponsiveContainer>
       </div>
 
-      {/* Legend */}
       <div className="legendWrapper">
         {data.map((item, index) => (
           <div className="legendRow" key={index}>
@@ -43,9 +47,8 @@ function TotalTicketsChart() {
               ></span>
               <span>{item.name}</span>
             </div>
-
             <span className="legendPercent">
-              {((item.value / 1000) * 100).toFixed(2)}%
+              {((item.value / total) * 100).toFixed(1)}%
             </span>
           </div>
         ))}

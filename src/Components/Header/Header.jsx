@@ -87,7 +87,7 @@ function Header({ popularRef, categoryRef, footerRef }) {
             <img
               src="/assets/logo4.jpg"
               alt="EventHub logo"
-              className="w-40 md:w-56 h-auto max-h-16 object-contain"
+              className="w-52 md:w-72 h-auto max-h-24 object-contain"
             />
           </div>
 
