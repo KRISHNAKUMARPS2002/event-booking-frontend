@@ -569,15 +569,14 @@ const EventDetails = () => {
       id: dbHotel._id,
       name: dbHotel.hotelName,
       location: dbHotel.location,
-      distance: "2.5 km from center",
-      rating: 4.5,
-      reviews: 120,
+      distance: dbHotel.distance || "",
+      hotelCategory: dbHotel.hotelCategory || "Featured",
       price: startPrice,
       mainImage: dbHotel.mediaFiles?.[0] || "https://via.placeholder.com/400",
       gallery: dbHotel.mediaFiles || [],
       amenities: ["Free WiFi", "Pool", "Gym"],
       description: dbHotel.description,
-      rooms: dbHotel.roomCategories,
+      rooms: dbHotel.roomCategories || [],
     };
   };
 
@@ -666,6 +665,7 @@ const EventDetails = () => {
                     ? "PDF Ticket System"
                     : "Digital Entry Ticket"}
                 </div>
+
                 {event.requiresHotel && (
                   <div className="inline-flex items-center gap-2 bg-pink-50 text-pink-700 px-3 py-1 rounded-md text-xs font-semibold">
                     <FiHome />
@@ -673,6 +673,17 @@ const EventDetails = () => {
                   </div>
                 )}
               </div>
+
+              {event.bookingNote && (
+                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-amber-700 mb-1">
+                    Important Booking Note
+                  </p>
+                  <p className="text-sm text-amber-900 leading-relaxed">
+                    {event.bookingNote}
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Custom Dropdown */}
@@ -691,29 +702,50 @@ const EventDetails = () => {
               </div>
 
               {selectedCategory.name && (
-                <div className="mt-4 bg-gradient-to-br from-gray-50 to-white border border-indigo-100 rounded-xl p-4 flex items-center justify-between shadow-sm animate-fadeIn">
-                  <div>
-                    <p className="text-xs text-gray-500 uppercase font-bold tracking-wider">
-                      Price per person
-                    </p>
-                    <p className="text-xl font-bold text-[#4aa5f4]">
-                      ₹{selectedCategory.price}
-                    </p>
+                <div className="mt-4 bg-gradient-to-br from-gray-50 to-white border border-indigo-100 rounded-xl p-4 shadow-sm animate-fadeIn">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-xs text-gray-500 uppercase font-bold tracking-wider">
+                        Selected Package
+                      </p>
+                      <p className="text-base font-bold text-gray-900">
+                        {selectedCategory.name}
+                      </p>
+                      <p className="text-xl font-bold text-[#4aa5f4] mt-1">
+                        ₹{selectedCategory.price}
+                      </p>
+                    </div>
+
+                    <div className="text-right">
+                      <p className="text-xs text-gray-500 uppercase font-bold tracking-wider">
+                        {event.ticketType === "pdf"
+                          ? "Pages Available"
+                          : "Availability"}
+                      </p>
+                      <p
+                        className={`text-sm font-semibold ${
+                          selectedCategory.ticketsAvailable < 10
+                            ? "text-red-500"
+                            : "text-green-600"
+                        }`}
+                      >
+                        {event.ticketType === "pdf"
+                          ? `${selectedCategory.ticketsAvailable} Pages`
+                          : `${selectedCategory.ticketsAvailable} Seats Left`}
+                      </p>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-xs text-gray-500 uppercase font-bold tracking-wider">
-                      {event.ticketType === "pdf"
-                        ? "Pages Available"
-                        : "Availability"}
-                    </p>
-                    <p
-                      className={`text-sm font-semibold ${selectedCategory.ticketsAvailable < 10 ? "text-red-500" : "text-green-600"}`}
-                    >
-                      {event.ticketType === "pdf"
-                        ? `${selectedCategory.ticketsAvailable} Pages`
-                        : `${selectedCategory.ticketsAvailable} Seats Left`}
-                    </p>
-                  </div>
+
+                  {selectedCategory.description && (
+                    <div className="mt-3 pt-3 border-t border-gray-100">
+                      <p className="text-xs text-gray-500 uppercase font-bold tracking-wider mb-1">
+                        Package Details
+                      </p>
+                      <p className="text-sm text-gray-600 leading-relaxed">
+                        {selectedCategory.description}
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -821,7 +853,7 @@ const EventDetails = () => {
         </div>
 
         {/* Hotels List */}
-        <div className="pt-8">
+        <div id="hotels-section" className="pt-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
             <h2 className="text-xl font-bold text-gray-900">
               Nearby Stays{" "}
@@ -851,14 +883,23 @@ const EventDetails = () => {
                       className="w-full h-full object-cover"
                     />
                     <span className="absolute top-3 left-3 bg-[#ff5c97] text-white text-[10px] font-bold px-2 py-1 rounded">
-                      {dbHotel.hotelCategory || "Featured"}
+                      {hotel.hotelCategory}
                     </span>
                   </div>
                   <div className="p-4 md:p-6">
                     <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-3 mb-3">
-                      <h3 className="text-xl font-bold text-gray-900">
-                        {hotel.name}
-                      </h3>
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <IoStar className="text-yellow-500 text-2xl" />
+                          <span className="text-2xl font-extrabold text-yellow-500">
+                            {hotel.hotelCategory}
+                          </span>
+                        </div>
+
+                        <h3 className="text-sm md:text-base font-semibold text-gray-700">
+                          {hotel.name}
+                        </h3>
+                      </div>
                       <div className="text-right flex-shrink-0">
                         <span className="text-gray-400 text-xs">
                           Starts from{" "}
@@ -869,18 +910,11 @@ const EventDetails = () => {
                         <span className="text-gray-400 text-sm"> / night</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 mb-2">
-                      <IoStar className="text-[#8B5CF6]" />
-                      <span className="font-bold text-[#8B5CF6]">
-                        {hotel.rating}
-                      </span>
-                      <span className="text-gray-400 text-sm">
-                        ({hotel.reviews} Reviews)
-                      </span>
-                    </div>
+
                     <p className="text-gray-500 text-sm mb-4">
                       {hotel.location}
                     </p>
+
                     <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-gray-100">
                       <button className="text-[#4aa5f4] text-sm hover:underline flex items-center justify-center sm:justify-start gap-1 flex-1 sm:flex-none">
                         <RiMapPin2Line size={14} /> Show on Map

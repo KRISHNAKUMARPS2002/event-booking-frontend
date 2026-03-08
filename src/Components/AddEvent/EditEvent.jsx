@@ -39,6 +39,7 @@ function EditEvent() {
     time: "",
     eventCategory: "",
     description: "",
+    bookingNote: "",
     isPopular: false,
     requiresHotel: false,
     ticketType: "online",
@@ -62,11 +63,13 @@ function EditEvent() {
             time: data.time,
             eventCategory: data.eventCategory,
             description: data.description || "",
+            bookingNote: data.bookingNote || "",
             isPopular: data.isPopular,
             requiresHotel: data.requiresHotel || false,
             ticketType: data.ticketType,
             seatingCategories: data.seatingCategories.map((cat) => ({
               ...cat,
+              description: cat.description || "",
               purchasePrice: cat.purchasePrice || 0,
               existingPdfTickets: cat.pdfTickets || [],
               existingMasterPdf: cat.masterPdfUrl || null,
@@ -95,6 +98,7 @@ function EditEvent() {
         ...formData.seatingCategories,
         {
           name: "",
+          description: "",
           price: "",
           purchasePrice: "",
           tickets: "",
@@ -186,6 +190,7 @@ function EditEvent() {
     payload.append("time", formData.time);
     payload.append("eventCategory", formData.eventCategory);
     payload.append("description", formData.description);
+    payload.append("bookingNote", formData.bookingNote || "");
     payload.append("isPopular", formData.isPopular);
     payload.append("requiresHotel", formData.requiresHotel);
     payload.append("ticketType", formData.ticketType);
@@ -193,6 +198,7 @@ function EditEvent() {
     const cleanCategories = formData.seatingCategories.map((cat) => ({
       _id: cat._id,
       name: cat.name,
+      description: cat.description || "",
       price: cat.price,
       purchasePrice: cat.purchasePrice || 0,
       tickets: cat.tickets || cat.ticketsAvailable,
@@ -352,6 +358,21 @@ function EditEvent() {
                 />
               </div>
 
+              <div>
+                <label className={labelStyle}>Booking Note (Optional)</label>
+                <textarea
+                  placeholder="e.g. Tickets may be assigned in rows 1–4 depending on availability. Please carry valid ID proof. No refund after confirmation."
+                  className="w-full bg-[#f8f9fc] border border-transparent rounded-xl px-4 py-3.5 text-gray-700 placeholder-gray-400 focus:bg-white focus:border-indigo-100 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all duration-200 shadow-sm min-h-[100px]"
+                  value={formData.bookingNote}
+                  onChange={(e) =>
+                    setFormData({ ...formData, bookingNote: e.target.value })
+                  }
+                />
+                <p className="text-xs text-gray-400 mt-1 ml-1">
+                  This will be shown to users before booking.
+                </p>
+              </div>
+
               <div className="flex flex-col gap-3 bg-[#f8f9fc] p-4 rounded-xl">
                 <div className="flex items-center gap-3">
                   <input
@@ -505,6 +526,24 @@ function EditEvent() {
                       value={cat.name}
                       onChange={(e) =>
                         handleCategoryChange(index, "name", e.target.value)
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <label className={labelStyle}>
+                      Category Description (Optional)
+                    </label>
+                    <textarea
+                      placeholder="e.g., Front-row premium seating with complimentary drinks"
+                      className="w-full bg-[#f8f9fc] border border-transparent rounded-lg px-3 py-2 text-sm text-gray-700 placeholder-gray-400 focus:bg-white focus:border-indigo-100 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all min-h-[80px]"
+                      value={cat.description || ""}
+                      onChange={(e) =>
+                        handleCategoryChange(
+                          index,
+                          "description",
+                          e.target.value,
+                        )
                       }
                     />
                   </div>
