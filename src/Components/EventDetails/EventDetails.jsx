@@ -434,6 +434,8 @@ const EventDetails = () => {
   // --- CALCULATIONS ---
   const selectedCategory =
     event?.seatingCategories.find((c) => c.name === seatType) || {};
+  // FIX #1: Add F1 mode derived state
+  const isF1ModeActive = !!selectedCategory?.isF1Mode;
   const pricePerPerson = selectedCategory.price || 0;
   const totalAmount = (adultCount + childCount) * pricePerPerson;
 
@@ -458,6 +460,7 @@ const EventDetails = () => {
   };
 
   const proceedToAddTicketToCart = async (isDirectBooking = false) => {
+    // FIX #2: Pass isF1Mode and stadiumMapUrl into cart data
     const ticketData = {
       eventId: event._id,
       eventName: event.eventName,
@@ -472,6 +475,8 @@ const EventDetails = () => {
       location: event.location,
       ticketType: event.ticketType,
       requiresHotel: event.requiresHotel || false,
+      isF1Mode: !!selectedCategory?.isF1Mode,
+      stadiumMapUrl: event.stadiumMapUrl || null,
     };
 
     try {
@@ -512,9 +517,10 @@ const EventDetails = () => {
       return;
     }
 
-    if (!cartTicketId && !event._id) {
+    // FIX: Simplified the hotel check - event._id will always exist for loaded event
+    if (!event?._id) {
       setSelectedHotelForModal(null);
-      return alert("Please add a ticket to cart first.");
+      return alert("Event not loaded properly.");
     }
 
     const hotelData = {
@@ -602,7 +608,12 @@ const EventDetails = () => {
     );
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-20 font-sans">
+    // FIX #3: Upgrade root page wrapper for F1 mode
+    <div
+      className={`min-h-screen pb-20 font-sans transition-colors duration-300 ${
+        isF1ModeActive ? "bg-[#0b0b0f] text-white" : "bg-gray-50"
+      }`}
+    >
       {/* Hero Section */}
       <div className="relative h-[400px] md:h-[500px] w-full overflow-hidden">
         <img
@@ -610,7 +621,14 @@ const EventDetails = () => {
           alt={event.eventName}
           className="w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-6 md:p-8">
+        {/* FIX #4: Upgrade hero overlay for F1 mode */}
+        <div
+          className={`absolute inset-0 flex flex-col justify-end p-6 md:p-8 ${
+            isF1ModeActive
+              ? "bg-gradient-to-t from-black via-black/80 to-red-950/20"
+              : "bg-gradient-to-t from-black/90 via-black/40 to-transparent"
+          }`}
+        >
           <div className="mb-3 flex flex-wrap gap-2">
             <span className="bg-[#4aa5f4] text-white px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
               {event.eventCategory || "Event"}
@@ -618,6 +636,12 @@ const EventDetails = () => {
             {event.requiresHotel && (
               <span className="bg-pink-500 text-white px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1">
                 <FiHome /> Hotel Required
+              </span>
+            )}
+            {/* FIX #4: Add F1 badge in hero */}
+            {isF1ModeActive && (
+              <span className="bg-red-600 text-white px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+                F1 Mode
               </span>
             )}
           </div>
@@ -641,7 +665,14 @@ const EventDetails = () => {
       {/* Main Content */}
       <div className="max-w-6xl mx-auto px-4 md:px-6 relative z-10 space-y-12 pt-8">
         {/* Booking Card */}
-        <div className="bg-white rounded-2xl shadow-xl p-6 md:p-8 flex flex-col md:flex-row gap-8 relative z-20">
+        {/* FIX #5: Upgrade booking card container for F1 mode */}
+        <div
+          className={`rounded-2xl shadow-xl p-6 md:p-8 flex flex-col md:flex-row gap-8 relative z-20 border transition-colors duration-300 ${
+            isF1ModeActive
+              ? "bg-gradient-to-br from-[#101010] via-[#151515] to-[#0b0b0f] border-red-500/20"
+              : "bg-white border-transparent"
+          }`}
+        >
           <div className="w-full md:w-56 h-48 md:h-56 flex-shrink-0 rounded-xl overflow-hidden bg-gray-100 shadow-lg group">
             <img
               src={event.mediaFiles?.[0] || "https://via.placeholder.com/400"}
@@ -652,14 +683,31 @@ const EventDetails = () => {
 
           <div className="flex-1 space-y-8">
             <div>
-              <h3 className="font-bold text-gray-900 mb-2 text-lg">
+              {/* FIX #6: Update About Event title for F1 mode */}
+              <h3
+                className={`font-bold mb-2 text-lg ${
+                  isF1ModeActive ? "text-white" : "text-gray-900"
+                }`}
+              >
                 About Event
               </h3>
-              <p className="text-sm text-gray-600 leading-relaxed">
+              {/* FIX #6: Update About Event description for F1 mode */}
+              <p
+                className={`text-sm leading-relaxed ${
+                  isF1ModeActive ? "text-gray-300" : "text-gray-600"
+                }`}
+              >
                 {event.description || "No description available."}
               </p>
+              {/* FIX #7: Make ticket badges react to F1 mode */}
               <div className="mt-4 flex flex-wrap gap-2">
-                <div className="inline-flex items-center gap-2 bg-indigo-50 text-indigo-700 px-3 py-1 rounded-md text-xs font-semibold">
+                <div
+                  className={`inline-flex items-center gap-2 px-3 py-1 rounded-md text-xs font-semibold ${
+                    isF1ModeActive
+                      ? "bg-red-500/10 text-red-300 border border-red-500/20"
+                      : "bg-indigo-50 text-indigo-700"
+                  }`}
+                >
                   <RiTicketLine />
                   {event.ticketType === "pdf"
                     ? "PDF Ticket System"
@@ -667,9 +715,23 @@ const EventDetails = () => {
                 </div>
 
                 {event.requiresHotel && (
-                  <div className="inline-flex items-center gap-2 bg-pink-50 text-pink-700 px-3 py-1 rounded-md text-xs font-semibold">
+                  <div
+                    className={`inline-flex items-center gap-2 px-3 py-1 rounded-md text-xs font-semibold ${
+                      isF1ModeActive
+                        ? "bg-pink-500/10 text-pink-300 border border-pink-500/20"
+                        : "bg-pink-50 text-pink-700"
+                    }`}
+                  >
                     <FiHome />
                     Hotel Booking Required
+                  </div>
+                )}
+
+                {/* FIX #7: Add dedicated F1 badge under About Event */}
+                {isF1ModeActive && (
+                  <div className="inline-flex items-center gap-2 bg-red-600 text-white px-3 py-1 rounded-md text-xs font-semibold uppercase tracking-wider">
+                    <RiTicketLine />
+                    F1 Experience
                   </div>
                 )}
               </div>
@@ -702,22 +764,47 @@ const EventDetails = () => {
               </div>
 
               {selectedCategory.name && (
-                <div className="mt-4 bg-gradient-to-br from-gray-50 to-white border border-indigo-100 rounded-xl p-4 shadow-sm animate-fadeIn">
+                // FIX #8: Upgrade "Select Package" card for F1 mode
+                <div
+                  className={`mt-4 rounded-xl p-4 shadow-sm animate-fadeIn border transition-colors duration-300 ${
+                    isF1ModeActive
+                      ? "bg-gradient-to-br from-[#151515] to-[#0d0d0f] border-red-500/20"
+                      : "bg-gradient-to-br from-gray-50 to-white border-indigo-100"
+                  }`}
+                >
                   <div className="flex items-center justify-between gap-4">
                     <div>
-                      <p className="text-xs text-gray-500 uppercase font-bold tracking-wider">
+                      {/* FIX #8: Package labels for F1 mode */}
+                      <p
+                        className={`text-xs uppercase font-bold tracking-wider ${
+                          isF1ModeActive ? "text-gray-400" : "text-gray-500"
+                        }`}
+                      >
                         Selected Package
                       </p>
-                      <p className="text-base font-bold text-gray-900">
+                      <p
+                        className={`text-base font-bold ${
+                          isF1ModeActive ? "text-white" : "text-gray-900"
+                        }`}
+                      >
                         {selectedCategory.name}
                       </p>
-                      <p className="text-xl font-bold text-[#4aa5f4] mt-1">
+                      {/* FIX #8: Package price for F1 mode */}
+                      <p
+                        className={`text-xl font-bold mt-1 ${
+                          isF1ModeActive ? "text-red-400" : "text-[#4aa5f4]"
+                        }`}
+                      >
                         ₹{selectedCategory.price}
                       </p>
                     </div>
 
                     <div className="text-right">
-                      <p className="text-xs text-gray-500 uppercase font-bold tracking-wider">
+                      <p
+                        className={`text-xs uppercase font-bold tracking-wider ${
+                          isF1ModeActive ? "text-gray-400" : "text-gray-500"
+                        }`}
+                      >
                         {event.ticketType === "pdf"
                           ? "Pages Available"
                           : "Availability"}
@@ -736,12 +823,27 @@ const EventDetails = () => {
                     </div>
                   </div>
 
+                  {/* FIX #8: Add F1 chip inside selected package card */}
+                  {isF1ModeActive && (
+                    <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-red-600/15 border border-red-500/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-red-300">
+                      F1 Theme Active
+                    </div>
+                  )}
+
                   {selectedCategory.description && (
                     <div className="mt-3 pt-3 border-t border-gray-100">
-                      <p className="text-xs text-gray-500 uppercase font-bold tracking-wider mb-1">
+                      <p
+                        className={`text-xs uppercase font-bold tracking-wider mb-1 ${
+                          isF1ModeActive ? "text-gray-400" : "text-gray-500"
+                        }`}
+                      >
                         Package Details
                       </p>
-                      <p className="text-sm text-gray-600 leading-relaxed">
+                      <p
+                        className={`text-sm leading-relaxed ${
+                          isF1ModeActive ? "text-gray-300" : "text-gray-600"
+                        }`}
+                      >
                         {selectedCategory.description}
                       </p>
                     </div>
@@ -750,10 +852,77 @@ const EventDetails = () => {
               )}
             </div>
 
-            {/* Guest Counter */}
-            <div className="bg-gray-50 rounded-xl p-4 sm:p-6 border border-gray-100 space-y-4">
+            {/* FIX #9: Insert Stadium Map block between Select Package and Guest Counter */}
+            {event.stadiumMapUrl && (
+              <div
+                className={`rounded-xl border overflow-hidden transition-colors duration-300 ${
+                  isF1ModeActive
+                    ? "bg-[#121212] border-red-500/20"
+                    : "bg-white border-gray-200"
+                }`}
+              >
+                <div
+                  className={`flex items-center justify-between px-4 py-3 border-b ${
+                    isF1ModeActive ? "border-red-500/10" : "border-gray-100"
+                  }`}
+                >
+                  <div>
+                    <h4
+                      className={`text-sm font-bold ${
+                        isF1ModeActive ? "text-white" : "text-gray-900"
+                      }`}
+                    >
+                      Stadium Map
+                    </h4>
+                    <p
+                      className={`text-xs ${
+                        isF1ModeActive ? "text-gray-400" : "text-gray-500"
+                      }`}
+                    >
+                      Check seating layout before booking
+                    </p>
+                  </div>
+
+                  <a
+                    href={event.stadiumMapUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`text-xs font-semibold ${
+                      isF1ModeActive
+                        ? "text-red-300 hover:text-red-200"
+                        : "text-blue-600 hover:text-blue-700"
+                    }`}
+                  >
+                    Open Full Map
+                  </a>
+                </div>
+
+                <div className="p-3">
+                  <div className="overflow-hidden rounded-lg border border-black/5 bg-black/5">
+                    <img
+                      src={event.stadiumMapUrl}
+                      alt={`${event.eventName} stadium map`}
+                      className="w-full h-auto max-h-[340px] object-contain"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* FIX #10: Upgrade guest counter for F1 mode */}
+            <div
+              className={`rounded-xl p-4 sm:p-6 border space-y-4 transition-colors duration-300 ${
+                isF1ModeActive
+                  ? "bg-[#121212] border-red-500/15"
+                  : "bg-gray-50 border-gray-100"
+              }`}
+            >
               <div className="flex items-center justify-between gap-2 sm:gap-8">
-                <span className="text-gray-700 font-medium text-sm sm:text-base">
+                <span
+                  className={`font-medium text-sm sm:text-base ${
+                    isF1ModeActive ? "text-gray-200" : "text-gray-700"
+                  }`}
+                >
                   Adults
                 </span>
                 <div className="flex items-center gap-2 sm:gap-3">
@@ -763,19 +932,32 @@ const EventDetails = () => {
                   >
                     <HiMinus size={12} />
                   </button>
-                  <span className="w-6 text-center font-bold text-gray-800 text-sm sm:text-base">
+                  <span
+                    className={`w-6 text-center font-bold text-sm sm:text-base ${
+                      isF1ModeActive ? "text-white" : "text-gray-800"
+                    }`}
+                  >
                     {adultCount}
                   </span>
+                  {/* FIX #10: Change plus buttons for F1 */}
                   <button
                     onClick={() => setAdultCount(adultCount + 1)}
-                    className="w-8 h-8 flex items-center justify-center bg-[#4aa5f4] text-white rounded-lg hover:bg-blue-500 transition shadow-sm"
+                    className={`w-8 h-8 flex items-center justify-center text-white rounded-lg transition shadow-sm ${
+                      isF1ModeActive
+                        ? "bg-red-600 hover:bg-red-500"
+                        : "bg-[#4aa5f4] hover:bg-blue-500"
+                    }`}
                   >
                     <HiPlus size={12} />
                   </button>
                 </div>
               </div>
               <div className="flex items-center justify-between gap-2 sm:gap-8">
-                <span className="text-gray-700 font-medium text-sm sm:text-base">
+                <span
+                  className={`font-medium text-sm sm:text-base ${
+                    isF1ModeActive ? "text-gray-200" : "text-gray-700"
+                  }`}
+                >
                   Children{" "}
                   <span className="text-xs text-gray-500">(&lt; 5 yrs)</span>
                 </span>
@@ -786,12 +968,20 @@ const EventDetails = () => {
                   >
                     <HiMinus size={12} />
                   </button>
-                  <span className="w-6 text-center font-bold text-gray-800 text-sm sm:text-base">
+                  <span
+                    className={`w-6 text-center font-bold text-sm sm:text-base ${
+                      isF1ModeActive ? "text-white" : "text-gray-800"
+                    }`}
+                  >
                     {childCount}
                   </span>
                   <button
                     onClick={() => setChildCount(childCount + 1)}
-                    className="w-8 h-8 flex items-center justify-center bg-[#4aa5f4] text-white rounded-lg hover:bg-blue-500 transition shadow-sm"
+                    className={`w-8 h-8 flex items-center justify-center text-white rounded-lg transition shadow-sm ${
+                      isF1ModeActive
+                        ? "bg-red-600 hover:bg-red-500"
+                        : "bg-[#4aa5f4] hover:bg-blue-500"
+                    }`}
                   >
                     <HiPlus size={12} />
                   </button>
@@ -799,10 +989,21 @@ const EventDetails = () => {
               </div>
             </div>
 
+            {/* FIX #11: Upgrade total amount section + buttons */}
             <div className="pt-4 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
-                <p className="text-sm text-gray-500">Total Amount</p>
-                <p className="text-3xl font-bold text-gray-900">
+                <p
+                  className={`text-sm ${
+                    isF1ModeActive ? "text-gray-400" : "text-gray-500"
+                  }`}
+                >
+                  Total Amount
+                </p>
+                <p
+                  className={`text-3xl font-bold ${
+                    isF1ModeActive ? "text-white" : "text-gray-900"
+                  }`}
+                >
                   ₹{totalAmount.toFixed(2)}
                 </p>
               </div>
@@ -825,7 +1026,9 @@ const EventDetails = () => {
                       className={`px-6 py-3 rounded-xl font-bold transition flex-1 sm:flex-none shadow-md ${
                         selectedCategory.ticketsAvailable === 0
                           ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                          : "bg-white text-[#4aa5f4] border-2 border-[#4aa5f4] hover:bg-blue-50"
+                          : isF1ModeActive
+                            ? "bg-transparent text-red-300 border-2 border-red-500 hover:bg-red-500/10"
+                            : "bg-white text-[#4aa5f4] border-2 border-[#4aa5f4] hover:bg-blue-50"
                       }`}
                     >
                       Add to Cart
@@ -838,7 +1041,9 @@ const EventDetails = () => {
                       className={`px-8 py-3 rounded-xl font-bold text-white transition flex-1 sm:flex-none shadow-lg ${
                         selectedCategory.ticketsAvailable === 0
                           ? "bg-gray-400 cursor-not-allowed"
-                          : "bg-gradient-to-r from-[#4aa5f4] to-[#c863f6] hover:opacity-90 active:scale-95"
+                          : isF1ModeActive
+                            ? "bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:opacity-90 active:scale-95"
+                            : "bg-gradient-to-r from-[#4aa5f4] to-[#c863f6] hover:opacity-90 active:scale-95"
                       }`}
                     >
                       {selectedCategory.ticketsAvailable === 0
@@ -855,14 +1060,24 @@ const EventDetails = () => {
         {/* Hotels List */}
         <div id="hotels-section" className="pt-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
-            <h2 className="text-xl font-bold text-gray-900">
+            <h2
+              className={`text-xl font-bold ${isF1ModeActive ? "text-white" : "text-gray-900"}`}
+            >
               Nearby Stays{" "}
-              <span className="text-gray-400 text-base font-normal">
+              <span
+                className={`text-base font-normal ${isF1ModeActive ? "text-gray-400" : "text-gray-400"}`}
+              >
                 - Find your perfect accommodation
               </span>
             </h2>
             <div className="flex flex-wrap gap-3">
-              <button className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-full text-sm text-gray-600 hover:bg-gray-50 transition">
+              <button
+                className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm transition ${
+                  isF1ModeActive
+                    ? "bg-[#151515] border border-red-500/20 text-gray-300 hover:bg-[#1a1a1a]"
+                    : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
+                }`}
+              >
                 Sort By <IoChevronDown />
               </button>
             </div>
@@ -874,7 +1089,11 @@ const EventDetails = () => {
               return (
                 <div
                   key={hotel.id}
-                  className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow"
+                  className={`rounded-xl shadow-sm border overflow-hidden hover:shadow-md transition-shadow ${
+                    isF1ModeActive
+                      ? "bg-[#151515] border-red-500/10"
+                      : "bg-white border-gray-100"
+                  }`}
                 >
                   <div className="w-full h-48 md:h-64 relative overflow-hidden">
                     <img
@@ -896,32 +1115,59 @@ const EventDetails = () => {
                           </span>
                         </div>
 
-                        <h3 className="text-sm md:text-base font-semibold text-gray-700">
+                        <h3
+                          className={`text-sm md:text-base font-semibold ${
+                            isF1ModeActive ? "text-white" : "text-gray-700"
+                          }`}
+                        >
                           {hotel.name}
                         </h3>
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <span className="text-gray-400 text-xs">
+                        <span
+                          className={`text-xs ${
+                            isF1ModeActive ? "text-gray-400" : "text-gray-400"
+                          }`}
+                        >
                           Starts from{" "}
                         </span>
                         <span className="text-2xl font-bold text-green-500">
                           ₹{hotel.price}
                         </span>
-                        <span className="text-gray-400 text-sm"> / night</span>
+                        <span
+                          className={`text-sm ${
+                            isF1ModeActive ? "text-gray-400" : "text-gray-400"
+                          }`}
+                        >
+                          {" "}
+                          / night
+                        </span>
                       </div>
                     </div>
 
-                    <p className="text-gray-500 text-sm mb-4">
+                    <p
+                      className={`text-sm mb-4 ${
+                        isF1ModeActive ? "text-gray-400" : "text-gray-500"
+                      }`}
+                    >
                       {hotel.location}
                     </p>
 
                     <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-gray-100">
-                      <button className="text-[#4aa5f4] text-sm hover:underline flex items-center justify-center sm:justify-start gap-1 flex-1 sm:flex-none">
+                      <button
+                        className={`text-sm hover:underline flex items-center justify-center sm:justify-start gap-1 flex-1 sm:flex-none ${
+                          isF1ModeActive ? "text-red-300" : "text-[#4aa5f4]"
+                        }`}
+                      >
                         <RiMapPin2Line size={14} /> Show on Map
                       </button>
                       <button
                         onClick={() => setSelectedHotelForModal(hotel)}
-                        className="px-6 py-2 bg-gray-900 text-white text-sm font-semibold rounded-lg hover:bg-black transition shadow-sm flex-1 sm:flex-none"
+                        className={`px-6 py-2 text-sm font-semibold rounded-lg transition shadow-sm flex-1 sm:flex-none ${
+                          isF1ModeActive
+                            ? "bg-red-600 text-white hover:bg-red-700"
+                            : "bg-gray-900 text-white hover:bg-black"
+                        }`}
                       >
                         Select Room
                       </button>
@@ -931,7 +1177,11 @@ const EventDetails = () => {
               );
             })}
             {hotels.length === 0 && !loading && (
-              <div className="text-center py-10 text-gray-500">
+              <div
+                className={`text-center py-10 ${
+                  isF1ModeActive ? "text-gray-400" : "text-gray-500"
+                }`}
+              >
                 No hotels found nearby.
               </div>
             )}

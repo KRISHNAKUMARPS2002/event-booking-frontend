@@ -41,6 +41,8 @@ function AddEvent() {
     ticketType: "online",
     seatingCategories: [],
     images: [],
+    stadiumMap: null,
+    stadiumMapPreview: null,
   });
 
   // --- Handlers ---
@@ -56,6 +58,7 @@ function AddEvent() {
           purchasePrice: "",
           tickets: "",
           pdfFile: null,
+          isF1Mode: false,
         },
       ],
     });
@@ -93,6 +96,24 @@ function AddEvent() {
 
   const handleCategorySelect = (value) => {
     setFormData({ ...formData, eventCategory: value });
+  };
+
+  const handleStadiumMapUpload = (e) => {
+    if (e.target.files && e.target.files[0]) {
+      setFormData({
+        ...formData,
+        stadiumMap: e.target.files[0],
+        stadiumMapPreview: URL.createObjectURL(e.target.files[0]),
+      });
+    }
+  };
+
+  const removeStadiumMap = () => {
+    setFormData({
+      ...formData,
+      stadiumMap: null,
+      stadiumMapPreview: null,
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -136,6 +157,7 @@ function AddEvent() {
       price: cat.price,
       purchasePrice: cat.purchasePrice || 0,
       tickets: cat.tickets,
+      isF1Mode: !!cat.isF1Mode,
     }));
     payload.append("seatingCategories", JSON.stringify(cleanCategories));
 
@@ -150,6 +172,10 @@ function AddEvent() {
 
     // 3. Append banner image
     formData.images.forEach((img) => payload.append("mediaFiles", img));
+
+    if (formData.stadiumMap) {
+      payload.append("stadiumMap", formData.stadiumMap);
+    }
 
     try {
       const res = await axios.post("/api/events/add-event", payload, {
@@ -470,6 +496,30 @@ function AddEvent() {
                       />
                     </div>
 
+                    <div className="flex items-start gap-3 bg-red-50 border border-red-100 rounded-xl p-3">
+                      <input
+                        type="checkbox"
+                        checked={!!cat.isF1Mode}
+                        onChange={(e) =>
+                          handleCategoryChange(
+                            index,
+                            "isF1Mode",
+                            e.target.checked,
+                          )
+                        }
+                        className="w-5 h-5 text-red-600 rounded focus:ring-red-500 border-gray-300 mt-0.5"
+                      />
+                      <div>
+                        <label className="text-sm font-semibold text-red-700 cursor-pointer">
+                          Enable F1 Theme Mode
+                        </label>
+                        <p className="text-xs text-red-600 mt-1">
+                          This category will get an F1-style UI theme on the
+                          customer side.
+                        </p>
+                      </div>
+                    </div>
+
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       {/*  SELLING PRICE */}
                       <div>
@@ -630,6 +680,52 @@ function AddEvent() {
                     </div>
                   )}
                 </div>
+              </div>
+
+              <div className="mt-8 pt-6 border-t border-dashed border-gray-200">
+                <h3 className="text-lg font-bold text-gray-800 mb-1">
+                  Stadium Map
+                </h3>
+                <p className="text-xs text-gray-500 mb-5">
+                  Upload a seating/stadium map image for this event
+                </p>
+
+                {!formData.stadiumMapPreview ? (
+                  <label className="w-full h-40 bg-gray-50 border-2 border-dashed border-red-200 rounded-2xl flex flex-col items-center justify-center cursor-pointer hover:bg-red-50 hover:border-red-400 transition-all group">
+                    <input
+                      type="file"
+                      className="hidden"
+                      accept="image/*"
+                      onChange={handleStadiumMapUpload}
+                    />
+                    <div className="p-4 bg-white rounded-full shadow-sm mb-3 group-hover:scale-110 transition-transform">
+                      <FiImage className="text-2xl text-red-500" />
+                    </div>
+                    <span className="text-sm font-semibold text-red-600">
+                      Click to upload stadium map
+                    </span>
+                    <span className="text-xs text-gray-400 mt-1">
+                      PNG, JPG up to 5MB
+                    </span>
+                  </label>
+                ) : (
+                  <div className="w-full h-48 rounded-2xl overflow-hidden relative group shadow-md border border-gray-100">
+                    <img
+                      src={formData.stadiumMapPreview}
+                      alt="stadium map preview"
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
+                      <button
+                        type="button"
+                        onClick={removeStadiumMap}
+                        className="bg-red-500 text-white px-4 py-2 rounded-lg font-medium text-sm hover:bg-red-600 shadow-lg flex items-center gap-2"
+                      >
+                        <FiTrash2 /> Remove
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <button
